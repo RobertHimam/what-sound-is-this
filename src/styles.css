@@ -1,0 +1,31 @@
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+	--color-bg: #fffbf0;
+	--color-ink: #1e2a4a;
+	--color-muted: #5b6478;
+	--color-card: #ffffff;
+	--color-line: #ede3ce;
+	--color-coral: #ff6b4a;
+	--color-coral-dark: #e8502f;
+	--color-teal: #00a99a;
+	--color-yellow: #ffc93c;
+	--color-pink: #ff6fa5;
+	--color-violet: #7b61ff;
+	--color-green: #12b76a;
+	--color-green-bg: #e7f8ef;
+	--color-red: #e5484d;
+	--color-red-bg: #fdecec;
+
+	--font-display: "Baloo 2", "Nunito", ui-rounded, system-ui, sans-serif;
+	--font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-bg);
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}

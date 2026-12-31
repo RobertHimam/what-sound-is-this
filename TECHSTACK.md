@@ -138,7 +138,7 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 | Setting | Nilai |
 |---------|-------|
 | Build command | `bun run build` |
-| Output directory | Folder output build statis TanStack Start SPA yang berisi `_shell.html` (sesuaikan dengan output scaffold; verifikasi saat setup) |
+| Output directory | `dist/client/` — terverifikasi M1: berisi `_shell.html`, `_redirects`, dan `assets/` (jangan pakai `dist/server/`) |
 | Rewrite SPA | File `_redirects` di folder output: `/* /_shell.html 200` |
 | Environment | Hanya nilai publik (mis. token situs Cloudflare Web Analytics); tidak ada secret di bundle klien |
 
@@ -212,11 +212,15 @@ what-sound-is-this/
 └─ .github/workflows/ci.yml
 ```
 
-## 14. Detail Teknis yang Belum Dikunci
+## 14. Detail Teknis yang Sudah Diverifikasi (M1) & Belum Dikunci
 
-- Versi persis dependensi (dikunci di `bun.lock` saat scaffolding).
-- Tool lint/format (ESLint atau Biome) dan library komponen/ikon.
-- Output directory final build SPA TanStack Start setelah scaffold diuji.
+Sudah terverifikasi saat scaffolding M1:
+- Output directory final build SPA: `dist/client/` (berisi `_shell.html`, `_redirects`, `assets/`); `dist/server/` adalah artefak TanStack Start yang tidak dipakai Cloudflare Pages.
+- Tool lint/format: Biome (`biome.json`); TanStack Start 1.170.3 + React 19 + Vite 8 + Tailwind CSS v4 + TypeScript 6.
+- Unit test dijalankan lewat `bun run test` (`bun test src/`) agar file Playwright di `e2e/` tidak ikut ter-scan.
+
+Belum dikunci:
+- Library komponen/ikon (usulan D7: komponen Tailwind sendiri + Lucide).
 - Nama key localStorage dan skema file metadata final.
 - Tool audit Lighthouse di CI (jika diotomatiskan).
 - Sumber dan daftar final 30–50 Klip Suara.
