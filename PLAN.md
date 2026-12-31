@@ -1,0 +1,209 @@
+# PLAN — Implementasi MVP What Sound Is This
+
+**Status:** DRAFT untuk review — belum dieksekusi
+**Basis:** [PRD.md](./PRD.md), [TECHSTACK.md](./TECHSTACK.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/), dan mockup [what sound is this.pen](https://pen.dev/d/6c036bbc-c603-4141-9a95-9ed504e220a5/what%20sound%20is%20this.pen)
+**Repo:** `/Users/roberthimam/Fullstack/what-sound-is-this` (docs sudah di-commit `39da35a`, belum di-push)
+**Estimasi indikatif:** 4–6 hari kerja sampai live di Cloudflare Pages
+
+## 1. Sasaran Akhir
+
+Game web statis yang bisa dimainkan dari link: layar awal → Tantangan 10 Ronde → umpan balik benar/salah → Hasil → Skor Terbaik tersimpan di perangkat. Tampilan mobile & desktop mengikuti mockup yang sudah disetujui, bilingual ID/EN, playful & colorful, tanpa akun dan tanpa backend.
+
+**Definisi selesai (Definition of Done):**
+
+- [ ] Semua FR-01–FR-11 di PRD berjalan dan terverifikasi.
+- [ ] Alur Tantangan penuh lulus smoke test Playwright (mobile viewport).
+- [ ] Unit test Skor, Rentetan, pemilihan Ronde, Pengecoh, storage, dan validasi konten lulus.
+- [ ] Mockup 12 frame terimplementasi; state benar/salah/English sesuai keputusan.
+- [ ] Animasi UI playful terimplementasi di Beranda, Tantangan, dan Hasil; mode `prefers-reduced-motion` berfungsi.
+- [ ] 30–50 Klip Suara asli berlisensi bebas, metadata lengkap, audio ≤ ~150 KB/klip.
+- [ ] Lighthouse mobile ≥ 90; cek aksesibilitas dasar lulus.
+- [ ] CI GitHub Actions hijau; production live di Cloudflare Pages dengan `_redirects` SPA bekerja dan Cloudflare Web Analytics aktif tanpa cookie.
+- [ ] `main` sudah di-push ke `origin` dan dokumen (`PLAN.md` final) ikut ter-commit.
+
+## 2. Keputusan yang Diminta Disetujui Saat Review
+
+Ini detail yang belum dikunci di wawancara. Rekomendasi default saya:
+
+| # | Topik | Usulan default | Alasan |
+|---|-------|----------------|--------|
+| D1 | Aksi setelah umpan balik | Tombol manual `Lanjut ke Ronde X` sesuai mockup; di Ronde 10 mengarah ke layar Hasil | Mockup sudah menampilkan CTA tersebut |
+| D2 | Indikator Skor & Rentetan | Tampil live di HUD tiap Ronde (pill Skor + pill Rentetan) | Mockup menampilkannya; pemain paham kenapa dapat bonus |
+| D3 | Tool lint & format | **Biome** (satu tool untuk lint + format) | Cepat, tanpa konflik konfigurasi ESLint/Prettier, cocok dengan Bun + TS |
+| D4 | Jumlah & sebaran Klip Suara | Target **40 Klip Suara** (10 per Kategori), minimal 8 per Kategori; total tetap 30–50 | Pengecoh selalu tersedia dan variasi antar Tantangan lebih baik |
+| D5 | Nama key localStorage | `wsit.bestScore` dan `wsit.locale` | Sederhana, tidak bentrok |
+| D6 | Font & token warna | Port langsung dari variabel pen.dev: Baloo 2 (display), Nunito (body), palet `bg/ink/coral/yellow/teal/green/red` yang ada di dokumen | Menjaga konsistensi dengan mockup |
+| D7 | Komponen UI | Komponen Tailwind buatan sendiri + ikon Lucide; tanpa library UI kit | Mockup memakai Lucide dan gaya kustom; menghindari dependency tak perlu |
+| D8 | Ikon & manifest PWA-lite | Tambah `manifest.webmanifest` + ikon 192/512 untuk Add to Home Screen; tanpa service worker/offline di MVP | Memenuhi platform PWA-lite tanpa kompleksitas cache |
+| D9 | Lighthouse | Audit manual/CI ringan (mis. Lighthouse CLI) pada build production; tidak blocking merge di awal | Target ≥ 90 tetap dicek sebelum rilis |
+| D10 | Cakupan bahasa Inggris | Semua layar ID diterjemahkan ke EN (copy EN Ronde/Hasil dibuat saat implementasi mengikuti GLOSSARY) | Mockup EN baru layar Beranda; ADR-0011 mewajibkan dua bahasa |
+| D11 | Pendekatan animasi | **CSS keyframes + Web Animations API** dengan helper `useReducedMotion`; tanpa library animasi eksternal. Detail di bagian 5 | Ringan untuk bundle & Lighthouse, cukup untuk micro-interaction playful, mudah dimatikan untuk reduced motion |
+
+Kalau tidak ada koreksi, saya anggap D1–D11 disetujui dan langsung dipakai di eksekusi.
+
+## 3. Urutan Eksekusi (Milestone)
+
+```
+M0 Kesiapan repo & akses
+ └─ M1 Scaffolding + tooling + 1 halaman kosong ter-build
+     ├─ M2 Logika domain (TDD) + validasi konten
+     ├─ M3 Kurasi 40 Klip Suara + metadata + audio
+     └─ M4 UI & alur Tantangan (implementasi mockup)
+         └─ M5 QA, aksesibilitas, performance
+             └─ M6 CI + deploy Cloudflare Pages + launch
+```
+
+M2 dan M3 bisa berjalan paralel; M4 mulai setelah M2 stabil dan minimal 8 Klip Suara tersedia untuk uji coba.
+
+### M0 — Kesiapan Repo & Akses
+
+- [ ] Review & setujui PLAN.md beserta D1–D11; commit `PLAN.md`.
+- [ ] Push `main` (commit docs + plan) ke `https://github.com/RobertHimam/what-sound-is-this.git`.
+- [ ] Siapkan project Cloudflare Pages (nama project, akses akun) dan token situs Cloudflare Web Analytics.
+- [ ] Pastikan Bun sudah terpasang di mesin build/CI.
+- **Exit:** repo publik berisi docs + plan, akses Cloudflare siap.
+
+### M1 — Scaffolding & Tooling
+
+- [ ] Scaffold TanStack Start (React + TypeScript) memakai Bun, aktifkan mode SPA (`spa.enabled: true`), tanpa Nitro/server adapter.
+- [ ] Pasang Tailwind CSS, font Baloo 2 + Nunito, dan definisikan token warna dari variabel pen.dev.
+- [ ] Pasang Biome (lint + format), skrip `typecheck`, Bun Test, Playwright.
+- [ ] Tambah `public/_redirects` (`/* /_shell.html 200`) dan verifikasi folder output build SPA (catat path final di TECHSTACK.md).
+- [ ] Layout dasar mobile-first + route kosong (Beranda, Tantangan, Hasil) hanya untuk memastikan routing SPA bekerja.
+- **Exit:** `bun run dev`, `bun run typecheck`, `bun run lint`, `bun test`, `bun run build` lulus; build menghasilkan `_shell.html` + `_redirects`.
+
+### M2 — Logika Domain (TDD)
+
+- [ ] `src/lib/scoring.ts`: +1 benar, +1 bonus saat Rentetan 3/6/9, reset saat salah, Skor maks 13, hitung ringkasan benar/bonus/salah.
+- [ ] `src/lib/challenge.ts`: pilih 10 `Clip` unik acak lintas Kategori, acak urutan, bentuk 4 opsi (1 benar + 3 Pengecoh dari Kategori & bahasa sama).
+- [ ] `src/lib/storage.ts`: baca/tulis Skor Terbaik (hanya naik) + locale (default `id`) dengan try/catch.
+- [ ] `src/lib/i18n.ts`: kamus ID/EN terpusat untuk seluruh copy.
+- [ ] Tipe data `Category`, `Clip`, `Round`, `Challenge`, `Locale` di `src/data` / `src/types`.
+- [ ] Test wajib: 10 benar = 13; salah di Ronde 4 mereset bonus; 10 Klip unik; selalu 3 Pengecoh valid; Kategori dengan jawaban < 4 tidak lolos validasi; storage gagal tidak membuat app crash.
+- **Exit:** seluruh unit test lulus, logika murni tanpa ketergantungan React.
+
+### M3 — Konten & Audio
+
+- [ ] Kurasi 40 Klip Suara CC0/public domain: 10 Hewan, 10 Alat, 10 Alam, 10 Kendaraan.
+- [ ] Normalisasi & kompresi audio (~≤ 150 KB/klip), simpan di `public/audio/`.
+- [ ] Metadata `id`, `categoryId`, label `id` & `en`, `audioFile`, `source`, `license` untuk tiap Klip Suara.
+- [ ] Test validasi konten: jumlah 30–50, tiap Kategori ≥ 4 jawaban unik, tidak ada file/label yang hilang, tidak ada ID duplikat.
+- [ ] Review kualitas: tiap Klip Suara dapat dikenali jelas dari suaranya, bukan suara ambigu.
+- **Exit:** koleksi lengkap lolos test validasi dan review konten.
+
+### M4 — UI & Alur (Implementasi Mockup)
+
+- [ ] Port komponen dari `Components`: Button Primary, Button Replay, Language Toggle, Category Chip, Status Bar Mobile, Answer Option (default/correct/wrong), HUD pills, Round Dots, Listen Card, Feedback Card, CTA Lanjut.
+- [ ] Layar `Beranda`: hero "Suara apa ini?", toggle ID/EN, Skor Terbaik, badge Kategori, langkah 1–2–3, CTA Mulai Tantangan.
+- [ ] Layar `Tantangan`: HUD Skor + Rentetan, heading Ronde X dari 10, 10 dot progres, Listen Card (autoplay, fallback tombol Putar, putar ulang bebas), 4 opsi, umpan balik benar/salah, CTA `Lanjut ke Ronde X`.
+- [ ] Layar `Hasil`: ringkasan Skor, maks 13, progres Skor, rincian benar/bonus/salah, update Skor Terbaik, CTA Main Tantangan Baru + Kembali ke Beranda.
+- [ ] Semua status dalam bahasa aktif (ID/EN); preferensi bahasa tersimpan.
+- [ ] Perilaku autoplay: tangani `play()` yang ditolak → tombol Putar; preload Klip Suara berikutnya bila memungkinkan.
+- [ ] Responsif 390px (mobile) dan 1440px (desktop) sesuai frame pen.dev.
+- [ ] Implementasi seluruh animasi playful di bagian 5 (waveform dance, confetti, shake, pop, count-up, stagger) memakai CSS keyframes + Web Animations API, dengan fallback `prefers-reduced-motion`.
+- [ ] Aksesibilitas: fokus keyboard terlihat, ARIA pada tombol audio dan grup opsi, kontras teks.
+- **Exit:** seluruh alur bisa dimainkan end-to-end; perbandingan visual dengan 12 frame mockup disetujui; semua animasi di bagian 5 berfungsi dan tidak memblokir input.
+
+### M5 — QA, Performa, Aksesibilitas
+
+- [ ] Smoke test Playwright: buka Beranda → mulai → jawab 10 Ronde → Hasil → Skor Terbaik tersimpan → mulai Tantangan baru.
+- [ ] Test tambahan: toggle bahasa persist, putar ulang audio, refresh di tengah Tantangan (Skor Terbaik tetap ada), storage diblokir.
+- [ ] QA manual lintas browser (2 versi terakhir Chrome, Safari, Firefox, Edge; utamakan iOS Safari & Android Chrome untuk autoplay).
+- [ ] Lighthouse mobile ≥ 90 pada build production; cek ukuran total aset audio.
+- [ ] Cek aksesibilitas dasar (keyboard, kontras, ARIA, reduced motion).
+- [ ] QA animasi: tidak ada layout shift/horizontal scroll saat animasi berjalan; input tidak pernah tertunda oleh animasi; mode `prefers-reduced-motion` (emulasi Playwright) mematikan loop/confetti/shake.
+- **Exit:** tidak ada bug blocker; temuan minor terdokumentasi.
+
+### M6 — CI, Deploy & Launch
+
+- [ ] GitHub Actions: `bun install --frozen-lockfile` → typecheck → lint → `bun test` → smoke Playwright → `bun run build`.
+- [ ] Hubungkan repo ke Cloudflare Pages: build `bun run build`, output directory sesuai hasil verifikasi M1, `_redirects` ada di output.
+- [ ] Pasang beacon Cloudflare Web Analytics via env publik saat build; verifikasi tidak ada cookie dan tidak ada data pribadi.
+- [ ] Deploy preview dari PR; cek deep link (refresh di rute non-root tidak 404).
+- [ ] Deploy production dari `main`; uji asap URL produksi di mobile & desktop.
+- [ ] Update dokumen (PLAN.md status selesai, catatan versi/TECHSTACK bila ada), commit, push, dan lapor hasil.
+- **Exit:** MVP live di URL Cloudflare Pages, CI hijau, semua checklist DoD tercentang.
+
+## 4. UI Animation & Micro-interactions (Playful)
+
+Prinsip: animasi harus terasa **hidup, lucu, dan memantul** (spring/overshoot), tetapi tetap cepat, tidak menghalangi input, dan hanya memakai `transform`/`opacity` agar tidak menimbulkan layout shift.
+
+### 4.1 Motion Tokens
+
+| Token | Nilai | Kegunaan |
+|-------|-------|----------|
+| `--dur-tap` | 120 ms | Tekan tombol, squash ikon |
+| `--dur-fast` | 180 ms | Hover lift, slide toggle bahasa |
+| `--dur-base` | 260 ms | Munculnya kartu umpan balik, transisi Ronde |
+| `--dur-pop` | 320 ms | Pop opsi jawaban, shake jawaban salah |
+| `--dur-celebrate` | 600–800 ms | Confetti, count-up Skor, trophy bounce |
+| `--dur-loop` | 1.4–2.4 s | Loop idle waveform, napas CTA |
+| `--ease-pop` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Efek memantul/overshoot |
+| `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Masuk/keluar halus |
+| `--stagger` | 40–60 ms | Kemunculan berurutan untuk opsi/baris/chip |
+
+### 4.2 Animasi per Layar
+
+| Layar / Pemicu | Animasi playful | Detail teknis |
+|----------------|-----------------|---------------|
+| **Beranda — load** | Chip Kategori muncul berurutan (pop + fade naik); badge piala memantul sekali jika ada Skor Terbaik | Stagger 50 ms; scale `0.9 → 1.04 → 1` |
+| **Beranda — idle** | Ikon earphone bergoyang pelan (`±4°` tiap 3 dtk); bar waveform di kartu contoh menari naik-turun; CTA "Mulai Tantangan" bernapas (`scale 1 → 1.02`) | Loop halus, bukan gerakan besar; berhenti di reduced motion |
+| **Tombol (semua)** | Tekan: mengecil `scale 0.96`; desktop hover: terangkat `-2px`; ikon panah bergeser `+3px` saat hover CTA | `--dur-tap`, `--dur-fast` |
+| **Toggle bahasa** | Pil aktif meluncur dengan overshoot; copy berganti dengan fade singkat | 180 ms `--ease-pop` |
+| **Tantangan — Ronde mulai** | Kartu dengar + opsi muncul staggered (fade + naik 10 px); dot Ronde aktif berdenyut lembut | Stagger 40 ms; dot coral `scale 1 → 1.25 → 1` |
+| **Tantangan — audio diputar** | Bar waveform menari lebih energik selama audio berbunyi; saat pause/selesai kembali ke amplitudo rendah | ScaleY bergantian per bar (fase berbeda), hanya `transform` |
+| **Tantangan — jawaban BENAR** | Opsi benar pop (`1 → 1.04 → 1`), centang membal muncul; **confetti kecil** (10–14 potongan coral/kuning/teal/hijau) meledak dari kartu benar; HUD Skor bump + chip `+1` melayang naik lalu fade; jika bonus Rentetan: pil Rentetan bergetar lucu, api bergoyang, badge `Bonus +1` pop | Confetti overlay `pointer-events: none`, `aria-hidden`, auto-cleanup ≤ 900 ms; input tetap aktif |
+| **Tantangan — jawaban SALAH** | Opsi salah shake kiri-kanan (`±6px`, 2–3 siklus); opsi benar hijau berdenyut sekali; kartu umpan balik meluncur naik 12 px + fade | Tanpa confetti; shake 320 ms; tidak menunda tombol Lanjut |
+| **Tantangan — lanjut Ronde** | Konten Ronde lama fade-out ringan, Ronde baru fade + slide 12 px; CTA `Lanjut ke Ronde X` muncul dengan bounce kecil | 220–260 ms `--ease-out` |
+| **Hasil — load** | Piala memantul + miring kiri-kanan sekali; angka Skor count-up `0 → Skor` (700 ms); progress bar tumbuh ke `Skor/13` (800 ms); baris rincian muncul staggered; badge "Skor Terbaik baru" pop + kilau | Count-up pakai `requestAnimationFrame`/WAAPI; hormati reduced motion |
+| **Hasil — rekor baru** | Confetti lebih besar (18–24 potongan) sekali dari badge rekor; piala `scale 1 → 1.12 → 1` | Hanya jika Skor > Skor Terbaik sebelumnya |
+
+### 4.3 Aturan Aman
+
+- **`prefers-reduced-motion: reduce`**: matikan semua loop, bounce, shake, confetti, dan count-up; ganti dengan fade/opacity ≤ 150 ms atau perubahan instan. Waveform menjadi statis.
+- **Tidak memblokir input**: pemain bisa langsung memilih opsi / menekan CTA kapan pun; animasi bersifat dekoratif dan tidak mengunci state.
+- **Tanpa layout shift**: hanya `transform`, `opacity`, `filter`; tidak menganimasikan `width/height/top/left`; ruang confetti memakai layer `position: fixed`.
+- **Batas performa**: loop idle dijeda saat tab tersembunyi (`document.hidden`); partikel confetti dibersihkan setelah selesai; tidak ada library animasi eksternal (D11).
+- **Konsisten dengan warna & karakter**: confetti memakai palet coral/kuning/teal/hijau dari token; gerakan terasa ramah dan lucu, bukan berlebihan.
+
+## 5. Pembagian Peran
+
+| Bagian | Pemilik |
+|--------|---------|
+| Orkestrasi, urutan kerja, laporan | Erwin |
+| Implementasi kode & konten teknis (M1–M6) | Allen |
+| Review kode & logika Skor | Senku |
+| Review keamanan & privasi (localStorage, analytics, tanpa data pribadi) | L |
+| Review UI/UX terhadap mockup & aksesibilitas | Nanami |
+| Dokumen & catatan rilis | Shiroe (bila diperlukan) |
+
+## 6. Risiko & Mitigasi
+
+| Risiko | Dampak | Mitigasi |
+|--------|--------|----------|
+| Mode SPA TanStack Start masih bergerak / output build berbeda dari dugaan | Scaffolding molor | Verifikasi `spa.enabled` + `_shell.html` + `_redirects` di M1 sebelum fitur dibangun; kunci versi di `bun.lock` |
+| Autoplay diblokir di mobile (khususnya iOS Safari) | Klip tidak terdengar | Fallback tombol Putar + uji di perangkat/browser nyata sejak M4 |
+| Lisensi/kualitas Klip Suara tidak seragam | Masalah hukum atau permainan tidak adil | Catat sumber & lisensi per klip; review kualitas; test validasi konten |
+| Copy EN layar Ronde/Hasil belum ada di mockup | UI EN tertinggal | Tulis kamus EN bersamaan dengan tiap komponen; review istilah dengan GLOSSARY |
+| Skor/Rentetan salah di edge case | Ketidakadilan permainan | Unit test eksplisit dari tabel aturan PRD (Ronde 3/6/9, reset, maks 13) |
+| Kredensial Cloudflare belum tersedia saat M6 | Deploy tertunda | Siapkan sejak M0; bila perlu gunakan form/Vault untuk token, jangan pernah masuk repo |
+| Versi bahasa Inggris hanya ada di Beranda pada mockup | Inkonsistensi visual | Pakai komponen & token yang sama; hanya ganti copy |
+| Animasi playful mengganggu performa/aksesibilitas atau memblokir input | Pengalaman buruk, Lighthouse turun | Hanya `transform`/`opacity`; tanpa library; mode reduced motion; QA khusus di M5; partikel auto-cleanup |
+
+## 7. Di Luar Plan Ini (Backlog Post-MVP)
+
+- Akun, login, leaderboard global, sinkronisasi lintas perangkat.
+- Hot-seat dan multiplayer online.
+- Mode pilih Kategori, timer, sistem nyawa, mode endless.
+- Unggah Klip Suara pengguna dan impor katalog API.
+- Bahasa selain ID/EN.
+- Service worker/offline penuh, notifikasi push, analytics event per pemain.
+- Sound effect/haptic feedback, animasi 3D/WebGL, dan audit aksesibilitas otomatis dan target Lighthouse ≥ 95.
+
+## 8. Yang Saya Butuhkan dari Review Ini
+
+1. Setujui PLAN.md atau koreksi bagian mana (terutama D1–D11 di bagian 2 dan spesifikasi animasi di bagian 4).
+2. Konfirmasi akses/token Cloudflare Pages + Web Analytics (boleh nanti saat M6, tapi lebih baik disiapkan di M0).
+3. Konfirmasi 40 Klip Suara (10 per Kategori) dan sumber lisensi mana yang Anda preferensikan — kalau tidak ada preferensi, saya pakai CC0/public domain dan catat sumbernya.
+
+Setelah PLAN disetujui, saya mulai M0 dan melaporkan hasil tiap milestone sebelum lanjut ke milestone berikutnya.
