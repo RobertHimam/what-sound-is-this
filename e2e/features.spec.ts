@@ -549,8 +549,9 @@ test.describe("reduced motion", () => {
 		await expect(
 			page.getByRole("heading", { name: COPY.id.resultsTitle }),
 		).toBeVisible();
-		// Count-up mati: angka final muncul langsung (jauh di bawah 700 ms).
-		await expect(scoreSlot(page)).toHaveText("11", { timeout: 250 });
+		// Count-up mati: angka final sudah tampil sejak render pertama (bukan 0 -> 11).
+		// Dicek langsung, bukan lewat timeout pendek, agar tidak rapuh di runner CI yang lambat.
+		expect(await scoreSlot(page).textContent()).toBe("11");
 
 		expect(await page.locator(".confetti-piece").count()).toBe(0);
 		await page.waitForTimeout(120);
@@ -652,12 +653,19 @@ test.describe("animation safety", () => {
 		});
 
 		// Ronde 1 benar: klik nyata pada CTA saat animasi pop masih berjalan.
-		await answerRoundCorrect(page, 0);
+		// Klik opsi langsung (tanpa menunggu teks umpan balik) agar animasi CTA masih berjalan
+		// saat diukur, juga di runner CI yang lambat.
+		const round1 = expectedChallenge("id")[0];
+		await optionGroup(page, "id")
+			.getByRole("button", { name: round1.correctLabel, exact: true })
+			.click();
 		const next = page.getByRole("button", { name: COPY.id.next(2) });
 		await next.waitFor({ state: "visible" });
 		const runningAnimations = await next.evaluate(
 			(el) => el.getAnimations().length,
 		);
+		// Pastikan CTA ada di dalam viewport (font Linux bisa sedikit berbeda dari macOS).
+		await next.scrollIntoViewIfNeeded();
 		const box = await next.boundingBox();
 		expect(box).not.toBeNull();
 		if (box) {

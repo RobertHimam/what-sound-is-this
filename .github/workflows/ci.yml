@@ -59,7 +59,25 @@ jobs:
         run: bunx playwright install --with-deps chromium firefox webkit
 
       - name: E2E tests (Chromium, Firefox, WebKit)
-        run: bun run test:e2e
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          bun run test:e2e 2>&1 | tee e2e.log
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Playwright E2E failed (exit ${status}). Key lines follow; full log is in the workflow log and the e2e.log artifact."
+            sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' e2e.log > e2e-clean.log
+            {
+              grep -E '✘|^[[:space:]]+[0-9]+ (failed|flaky|passed)|^[[:space:]]+[0-9]+\) ' e2e-clean.log || true
+              grep -E 'Error:|expect\(|Timeout|timed out|browserType|Executable|browser has been closed|Target page|Received:|Expected:|Locator:|Call log:|at .*\.spec\.ts' e2e-clean.log || true
+            } | awk 'NF && !seen[$0]++' | head -n 30 | while IFS= read -r line; do
+              line="${line//'%'/'%25'}"
+              line="${line//$'\r'/'%0D'}"
+              echo "::error::${line}"
+            done
+            exit "$status"
+          fi
 
       - name: Build
         run: bun run build
@@ -78,3 +96,16 @@ jobs:
           echo "Audio clips over 150 KB: $oversized"
           test "$oversized" -eq 0
           ls -la dist/client
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+            e2e.log
+            e2e-clean.log
+          if-no-files-found: ignore
+          retention-days: 7

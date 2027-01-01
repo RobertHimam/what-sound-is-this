@@ -22,9 +22,14 @@ const mobile = {
 	hasTouch: true,
 };
 
+const firefoxEnvVars = firefoxEnv();
+
 export default defineConfig({
 	testDir: "./e2e",
 	fullyParallel: true,
+	// Runner CI 2-4 core lebih lambat dari mesin lokal; beri ruang untuk test alur 10 Ronde.
+	timeout: 90_000,
+	expect: { timeout: 10_000 },
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
 	workers: process.env.CI ? 1 : undefined,
@@ -32,6 +37,7 @@ export default defineConfig({
 	use: {
 		baseURL: "http://localhost:3000",
 		trace: "on-first-retry",
+		screenshot: "only-on-failure",
 	},
 	projects: [
 		{
@@ -42,7 +48,8 @@ export default defineConfig({
 			name: "firefox",
 			use: {
 				...mobile,
-				launchOptions: { env: firefoxEnv() },
+				// Workaround CFFIXED_USER_HOME hanya untuk macOS; di Linux launchOptions tidak diisi.
+				...(firefoxEnvVars ? { launchOptions: { env: firefoxEnvVars } } : {}),
 			},
 		},
 		{
@@ -54,5 +61,6 @@ export default defineConfig({
 		command: "bun run dev",
 		url: "http://localhost:3000",
 		reuseExistingServer: !process.env.CI,
+		timeout: 120_000,
 	},
 });
