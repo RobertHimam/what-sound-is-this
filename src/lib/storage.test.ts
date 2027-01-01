@@ -4,6 +4,7 @@ import {
 	LOCALE_KEY,
 	getBestScore,
 	getLocale,
+	recordBestScore,
 	saveBestScore,
 	saveLocale,
 } from "./storage";
@@ -45,6 +46,21 @@ describe("storage best score", () => {
 	test("storage null (tidak tersedia) tidak crash", () => {
 		expect(getBestScore(null)).toBe(0);
 		expect(saveBestScore(5, null)).toBe(5);
+	});
+
+	test("recordBestScore melaporkan rekor baru hanya saat skor lebih tinggi", () => {
+		const s = memoryStorage({ [BEST_SCORE_KEY]: "9" });
+		expect(recordBestScore(10, s)).toEqual({
+			previousBest: 9,
+			bestScore: 10,
+			isNewBest: true,
+		});
+		expect(recordBestScore(8, s)).toEqual({
+			previousBest: 10,
+			bestScore: 10,
+			isNewBest: false,
+		});
+		expect(recordBestScore(10, s).isNewBest).toBe(false);
 	});
 });
 

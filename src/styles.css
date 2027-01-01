@@ -10,16 +10,31 @@
 	--color-coral: #ff6b4a;
 	--color-coral-dark: #e8502f;
 	--color-teal: #00a99a;
+	--color-teal-strong: #007267;
+	--color-teal-fill: #007f74;
 	--color-yellow: #ffc93c;
 	--color-pink: #ff6fa5;
 	--color-violet: #7b61ff;
 	--color-green: #12b76a;
+	--color-green-strong: #067a45;
 	--color-green-bg: #e7f8ef;
 	--color-red: #e5484d;
+	--color-red-strong: #c92a2f;
 	--color-red-bg: #fdecec;
+	--color-best-bg: #fff1d6;
+	--color-streak-bg: #ffe9e3;
+	--color-dot-off: #e3d9c4;
+	--color-streak-zero: #f1f1f4;
 
 	--font-display: "Baloo 2", "Nunito", ui-rounded, system-ui, sans-serif;
 	--font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
+
+	--shadow-hard: 0 4px 0 #1e2a4a;
+}
+
+:root {
+	--ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body {
@@ -28,4 +43,450 @@ body {
 	color: var(--color-ink);
 	font-family: var(--font-sans);
 	-webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Fokus keyboard ---------- */
+.focus-ring:focus-visible {
+	outline: 3px solid var(--color-ink);
+	outline-offset: 3px;
+}
+
+/* ---------- Tombol: tekan & hover ---------- */
+.pressable {
+	transition:
+		transform 120ms var(--ease-out),
+		box-shadow 120ms var(--ease-out),
+		filter 120ms var(--ease-out);
+}
+.pressable:active {
+	transform: scale(0.96);
+}
+/* Napas CTA: lapisan halo di belakang tombol (tombol tetap stabil untuk klik/keyboard). */
+.cta-breathe {
+	position: relative;
+	isolation: isolate;
+}
+.cta-breathe::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border: 2px solid var(--color-ink);
+	border-radius: 999px;
+	background: var(--color-coral-dark);
+	box-shadow: 0 4px 0 #1e2a4a;
+	animation: cta-breathe 2.2s ease-in-out infinite;
+}
+.cta-breathe:hover::before {
+	animation-play-state: paused;
+}
+.logo-mark {
+	animation: icon-sway 3s ease-in-out infinite;
+}
+.arrow-shift {
+	transition: transform 180ms var(--ease-out);
+}
+
+@media (hover: hover) {
+	.pressable:hover {
+		transform: translateY(-2px);
+	}
+	.pressable:active {
+		transform: translateY(0) scale(0.96);
+	}
+	.group:hover .arrow-shift,
+	.pressable:hover .arrow-shift {
+		transform: translateX(3px);
+	}
+}
+
+/* ---------- Waveform ---------- */
+.wave {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+}
+.wave-bar {
+	width: 7px;
+	height: calc(var(--hm) * 1px);
+	border-radius: 999px;
+	background: var(--color-ink);
+	transform-origin: center;
+	animation: wave-idle 1.8s ease-in-out infinite alternate;
+	animation-delay: calc(var(--i) * -0.17s);
+}
+.wave[data-playing="true"] .wave-bar {
+	animation-name: wave-play;
+	animation-duration: 0.62s;
+	animation-delay: calc(var(--i) * -0.09s);
+}
+@media (min-width: 1024px) {
+	.wave {
+		gap: 6px;
+	}
+	.wave-bar {
+		width: 9px;
+		height: calc(var(--hd) * 1px);
+	}
+}
+
+/* ---------- Entrance & micro-interactions ---------- */
+.anim-fade-up {
+	animation: fade-up 260ms var(--ease-out) both;
+	animation-delay: calc(var(--i, 0) * 45ms);
+}
+.anim-pop {
+	animation: pop-in 320ms var(--ease-pop) both;
+	animation-delay: calc(var(--i, 0) * 45ms);
+}
+.anim-round {
+	animation: fade-up 240ms var(--ease-out) both;
+}
+.anim-slide-up {
+	animation: feedback-in 260ms var(--ease-out) both;
+}
+/* Pop CTA: tanpa overshoot lebar agar tombol w-full tidak melebihi viewport mobile. */
+.anim-cta-pop {
+	animation: cta-pop 280ms var(--ease-out) both;
+}
+.opt-correct {
+	animation: pop-scale 360ms var(--ease-pop);
+}
+.opt-pulse {
+	animation: pulse-green 520ms ease-out;
+}
+.opt-wrong {
+	animation: shake 320ms linear;
+}
+.opt-badge-bounce {
+	animation: bounce-in 320ms var(--ease-pop) both;
+}
+.anim-badge-pop {
+	animation: bounce-in 360ms var(--ease-pop) both;
+}
+.dot-active {
+	animation: dot-pulse 900ms ease-in-out infinite;
+}
+.hud-bump {
+	animation: hud-bump 320ms var(--ease-pop);
+}
+.hud-wiggle {
+	animation: pill-wiggle 360ms ease-in-out;
+}
+.flame-sway {
+	transform-origin: bottom center;
+	animation: flame-sway 600ms ease-in-out;
+}
+.float-chip {
+	position: absolute;
+	left: calc(100% + 8px);
+	top: 8px;
+	pointer-events: none;
+	white-space: nowrap;
+	animation: float-up 750ms var(--ease-out) forwards;
+}
+.trophy-bounce {
+	animation: trophy-bounce 620ms var(--ease-pop) both;
+}
+.trophy-pop {
+	animation: trophy-pop 420ms var(--ease-pop);
+}
+.banner-pop {
+	animation: pop-in 340ms var(--ease-pop) both;
+}
+.banner-shine {
+	position: relative;
+	overflow: hidden;
+}
+.banner-shine::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	width: 40%;
+	pointer-events: none;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgba(255, 255, 255, 0.65),
+		transparent
+	);
+	transform: translateX(-150%) skewX(-20deg);
+	animation: shine 950ms ease-out 320ms both;
+}
+.progress-fill {
+	transition: transform 800ms var(--ease-out);
+}
+
+/* ---------- Confetti ---------- */
+.confetti-piece {
+	position: fixed;
+	pointer-events: none;
+	border-radius: 2px;
+	animation: confetti-burst 800ms cubic-bezier(0.16, 0.72, 0.35, 1) forwards;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+@keyframes pop-in {
+	0% {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+	65% {
+		opacity: 1;
+		transform: scale(1.04);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+@keyframes bounce-in {
+	0% {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+	60% {
+		opacity: 1;
+		transform: scale(1.15);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+@keyframes pop-scale {
+	0% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.04);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+@keyframes shake {
+	0%,
+	100% {
+		transform: translateX(0);
+	}
+	20% {
+		transform: translateX(-6px);
+	}
+	40% {
+		transform: translateX(6px);
+	}
+	60% {
+		transform: translateX(-6px);
+	}
+	80% {
+		transform: translateX(6px);
+	}
+}
+@keyframes pulse-green {
+	0% {
+		box-shadow: 0 0 0 0 rgba(18, 183, 106, 0.45);
+	}
+	100% {
+		box-shadow: 0 0 0 8px rgba(18, 183, 106, 0);
+	}
+}
+@keyframes feedback-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+@keyframes dot-pulse {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.25);
+	}
+}
+@keyframes cta-breathe {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.02);
+	}
+}
+@keyframes icon-sway {
+	0%,
+	100% {
+		transform: rotate(-4deg);
+	}
+	50% {
+		transform: rotate(4deg);
+	}
+}
+@keyframes flame-sway {
+	0%,
+	100% {
+		transform: rotate(0deg);
+	}
+	30% {
+		transform: rotate(-12deg);
+	}
+	70% {
+		transform: rotate(12deg);
+	}
+}
+@keyframes hud-bump {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	45% {
+		transform: scale(1.12);
+	}
+}
+@keyframes pill-wiggle {
+	0%,
+	100% {
+		transform: rotate(0deg);
+	}
+	25% {
+		transform: rotate(-3deg);
+	}
+	75% {
+		transform: rotate(3deg);
+	}
+}
+@keyframes cta-pop {
+	0% {
+		opacity: 0;
+		transform: scale(0.94);
+	}
+	60% {
+		opacity: 1;
+		transform: scale(1.03);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+@keyframes float-up {
+	0% {
+		opacity: 0;
+		transform: translateY(6px) scale(0.8);
+	}
+	25% {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-10px) scale(1);
+	}
+}
+@keyframes wave-idle {
+	from {
+		transform: scaleY(0.55);
+	}
+	to {
+		transform: scaleY(0.85);
+	}
+}
+@keyframes wave-play {
+	from {
+		transform: scaleY(0.35);
+	}
+	to {
+		transform: scaleY(1.15);
+	}
+}
+@keyframes confetti-burst {
+	0% {
+		opacity: 1;
+		transform: translate(0, 0) rotate(0deg) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(var(--dx), var(--dy)) rotate(var(--rot))
+			scale(0.8);
+	}
+}
+@keyframes trophy-bounce {
+	0% {
+		opacity: 0;
+		transform: scale(0.6) rotate(-8deg);
+	}
+	55% {
+		opacity: 1;
+		transform: scale(1.08) rotate(6deg);
+	}
+	75% {
+		transform: scale(0.98) rotate(-3deg);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1) rotate(0deg);
+	}
+}
+@keyframes trophy-pop {
+	0%,
+	100% {
+		transform: scale(1);
+	}
+	50% {
+		transform: scale(1.12);
+	}
+}
+@keyframes shine {
+	0% {
+		transform: translateX(-150%) skewX(-20deg);
+	}
+	100% {
+		transform: translateX(320%) skewX(-20deg);
+	}
+}
+
+/* ---------- Loop idle dijeda saat tab tersembunyi (PLAN 4.3) ---------- */
+html[data-tab-hidden="true"] .cta-breathe::before,
+html[data-tab-hidden="true"] .logo-mark,
+html[data-tab-hidden="true"] .wave-bar,
+html[data-tab-hidden="true"] .dot-active {
+	animation-play-state: paused;
+}
+
+/* ---------- Reduced motion: matikan loop, bounce, shake, confetti, count-up ---------- */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+		scroll-behavior: auto !important;
+	}
+	.wave-bar {
+		transform: none !important;
+	}
+	.banner-shine::after {
+		display: none;
+	}
+	/* Chip +1/+2 tidak sempat animasi fade-out; sembunyikan agar tidak tertinggal. */
+	.float-chip {
+		display: none;
+	}
 }

@@ -5,6 +5,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { GameProvider } from "../state/game";
 
 import appCss from "../styles.css?url";
 
@@ -23,7 +24,8 @@ export const Route = createRootRoute({
 			},
 			{
 				name: "description",
-				content: "Game tebak suara santai — dengarkan klipnya, tebak suaranya.",
+				content:
+					"Game tebak suara santai — dengarkan klipnya, tebak suaranya.",
 			},
 		],
 		links: [
@@ -43,19 +45,9 @@ export const Route = createRootRoute({
 
 function RootComponent() {
 	return (
-		<div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6 sm:max-w-lg">
-			<header className="mb-6 text-center">
-				<p className="font-display text-sm font-bold tracking-wide text-coral uppercase">
-					What Sound Is This
-				</p>
-			</header>
-			<main className="flex-1">
-				<Outlet />
-			</main>
-			<footer className="mt-8 text-center text-sm text-muted">
-				M1 scaffolding — UI penuh di M4.
-			</footer>
-		</div>
+		<GameProvider>
+			<Outlet />
+		</GameProvider>
 	);
 }
 

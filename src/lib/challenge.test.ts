@@ -127,4 +127,32 @@ describe("validateCatalog", () => {
 		];
 		expect(() => validateCatalog(bad, categories)).toThrow(/unknown/);
 	});
+
+	test("label en duplikat dalam satu Kategori gagal validasi", () => {
+		const dupEn = clips.map((clip) =>
+			clip.id === "animals-2"
+				? { ...clip, answer: { ...clip.answer, en: "animals 1 en" } }
+				: clip,
+		);
+		expect(() => validateCatalog(dupEn, categories)).toThrow(/Duplicate answer label \(en\)/);
+	});
+
+	test("label id duplikat (beda kapital/spasi) gagal validasi", () => {
+		const dupId = clips.map((clip) =>
+			clip.id === "animals-2"
+				? { ...clip, answer: { ...clip.answer, id: "  ANIMALS 1 " } }
+				: clip,
+		);
+		expect(() => validateCatalog(dupId, categories)).toThrow(/Duplicate answer label \(id\)/);
+	});
+
+	test("label opsi tiap Ronde unik untuk locale id dan en", () => {
+		for (const locale of ["id", "en"] as const) {
+			const challenge = buildChallenge(clips, categories, locale, seededRng(11));
+			for (const round of challenge.rounds) {
+				const labels = round.options.map((o) => o.label.trim().toLowerCase());
+				expect(new Set(labels).size).toBe(labels.length);
+			}
+		}
+	});
 });

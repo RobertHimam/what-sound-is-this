@@ -20,9 +20,9 @@ function shuffle<T>(items: readonly T[], rng: Rng): T[] {
 }
 
 /**
- * Katalog valid bila: tiap Kategori punya >= 4 jawaban unik berbeda-label
- * (agar 3 Pengecoh selalu tersedia), tidak ada id Clip duplikat, dan
- * setiap Clip menunjuk ke Kategori yang ada.
+ * Katalog valid bila: tidak ada id Clip duplikat, setiap Clip menunjuk ke
+ * Kategori yang ada, dan tiap Kategori punya >= 4 label jawaban unik per
+ * locale (id dan en) agar 3 Pengecoh selalu tersedia tanpa label ganda.
  * Melempar Error yang deskriptif bila tidak valid.
  */
 export function validateCatalog(
@@ -45,15 +45,23 @@ export function validateCatalog(
 	}
 
 	for (const category of categories) {
-		const answers = new Set(
-			clips
-				.filter((c) => c.categoryId === category.id)
-				.map((c) => c.answer.id.toLowerCase()),
-		);
-		if (answers.size < OPTIONS_PER_ROUND) {
-			throw new Error(
-				`Category ${category.id} has ${answers.size} unique answers; ${OPTIONS_PER_ROUND} required`,
-			);
+		const inCategory = clips.filter((c) => c.categoryId === category.id);
+		for (const locale of ["id", "en"] as const) {
+			const labels = new Set<string>();
+			for (const clip of inCategory) {
+				const label = clip.answer[locale].trim().toLowerCase();
+				if (labels.has(label)) {
+					throw new Error(
+						`Duplicate answer label (${locale}) in category ${category.id}: ${clip.answer[locale]}`,
+					);
+				}
+				labels.add(label);
+			}
+			if (labels.size < OPTIONS_PER_ROUND) {
+				throw new Error(
+					`Category ${category.id} has ${labels.size} unique ${locale} answers; ${OPTIONS_PER_ROUND} required`,
+				);
+			}
 		}
 	}
 }

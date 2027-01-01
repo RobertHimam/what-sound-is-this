@@ -47,6 +47,27 @@ export function saveBestScore(
 	return next;
 }
 
+/** Hasil pembaruan Skor Terbaik setelah satu Tantangan selesai. */
+export interface BestScoreUpdate {
+	previousBest: number;
+	bestScore: number;
+	isNewBest: boolean;
+}
+
+/** Simpan Skor Terbaik bila lebih tinggi dari sebelumnya, sekaligus laporkan apakah itu rekor baru. */
+export function recordBestScore(
+	score: number,
+	storage: StorageLike | null = defaultStorage(),
+): BestScoreUpdate {
+	const previousBest = getBestScore(storage);
+	const bestScore = saveBestScore(score, storage);
+	return {
+		previousBest,
+		bestScore,
+		isNewBest: score > previousBest,
+	};
+}
+
 /** Baca preferensi bahasa. Default "id" bila kosong/rusak/diblokir. */
 export function getLocale(storage: StorageLike | null = defaultStorage()): Locale {
 	try {
