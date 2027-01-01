@@ -83,7 +83,10 @@ const id = {
 	playAgain: "Main Tantangan Baru",
 	backHome: "Kembali ke Beranda",
 	loadError: "Maaf, ada gangguan saat memuat. Coba muat ulang halaman.",
-	audioUnsupported: "Browser ini tidak bisa memutar audio.",
+	audioLoadFailed: "Klip gagal dimuat. Coba putar ulang.",
+	metaTitle: "What Sound Is This — Game Tebak Suara",
+	metaDescription:
+		"Game tebak suara santai — dengarkan klipnya, tebak suaranya. 10 ronde, tanpa timer, tanpa akun.",
 	languageId: "Indonesia",
 	languageEn: "English",
 	languageToggleAria: "Ganti bahasa",
@@ -173,7 +176,10 @@ const en: Record<UiKey, string> = {
 	playAgain: "Play a New Challenge",
 	backHome: "Back to Home",
 	loadError: "Sorry, something went wrong while loading. Please reload the page.",
-	audioUnsupported: "This browser cannot play audio.",
+	audioLoadFailed: "Clip failed to load. Try replaying.",
+	metaTitle: "What Sound Is This — Guess the Sound Game",
+	metaDescription:
+		"A casual sound guessing game — listen to the clip, guess the sound. 10 rounds, no timer, no account.",
 	languageId: "Indonesia",
 	languageEn: "English",
 	languageToggleAria: "Change language",

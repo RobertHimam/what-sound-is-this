@@ -23,6 +23,13 @@ describe("i18n", () => {
 		);
 	});
 
+	test("caption gagal muat & meta mengikuti locale", () => {
+		expect(t("id", "audioLoadFailed")).toContain("Klip gagal dimuat");
+		expect(t("en", "audioLoadFailed")).toContain("Clip failed to load");
+		expect(t("id", "metaTitle")).not.toBe(t("en", "metaTitle"));
+		expect(t("id", "metaDescription")).not.toBe(t("en", "metaDescription"));
+	});
+
 	test("nama kategori dalam dua bahasa", () => {
 		expect(categoryName("id", "animals")).toBe("Hewan");
 		expect(categoryName("en", "vehicles")).toBe("Vehicles");

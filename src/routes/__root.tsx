@@ -5,6 +5,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { t } from "../lib/i18n";
 import { GameProvider } from "../state/game";
 
 import appCss from "../styles.css?url";
@@ -20,18 +21,39 @@ export const Route = createRootRoute({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
-				title: "What Sound Is This",
+				title: t("id", "metaTitle"),
 			},
 			{
 				name: "description",
-				content:
-					"Game tebak suara santai — dengarkan klipnya, tebak suaranya.",
+				content: t("id", "metaDescription"),
+			},
+			{
+				name: "theme-color",
+				content: "#FFFBF0",
 			},
 		],
 		links: [
 			{
+				rel: "preconnect",
+				href: "https://fonts.googleapis.com",
+			},
+			{
+				rel: "preconnect",
+				href: "https://fonts.gstatic.com",
+				crossOrigin: "anonymous",
+			},
+			{
 				rel: "icon",
-				href: "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E",
+				type: "image/png",
+				href: "/icon-192.png",
+			},
+			{
+				rel: "apple-touch-icon",
+				href: "/icon-192.png",
+			},
+			{
+				rel: "manifest",
+				href: "/manifest.webmanifest",
 			},
 			{
 				rel: "stylesheet",

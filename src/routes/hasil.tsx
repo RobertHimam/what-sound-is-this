@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../components/Button";
 import { Confetti, type ConfettiOrigin } from "../components/Confetti";
@@ -13,9 +13,16 @@ import {
 import { Nav } from "../components/Nav";
 import { useCountUp, useReducedMotion } from "../lib/hooks";
 import { t } from "../lib/i18n";
-import { useGame } from "../state/game";
+import { hasGameResult, useGame } from "../state/game";
 
-export const Route = createFileRoute("/hasil")({ component: Hasil });
+export const Route = createFileRoute("/hasil")({
+	// Refresh /hasil tanpa sesi di memori: alihkan sebelum komponen dirender
+	// agar tidak ada kilatan layar kosong.
+	beforeLoad: () => {
+		if (!hasGameResult()) throw redirect({ to: "/", replace: true });
+	},
+	component: Hasil,
+});
 
 interface ConfettiState {
 	trigger: number;
@@ -23,7 +30,7 @@ interface ConfettiState {
 }
 
 function Hasil() {
-	const { hydrated, locale, result, startChallenge } = useGame();
+	const { hydrated, locale, result, session, startChallenge } = useGame();
 	const navigate = useNavigate();
 	const reduced = useReducedMotion();
 
@@ -40,14 +47,12 @@ function Hasil() {
 		if (initialResultRef.current) headingRef.current?.focus();
 	}, []);
 
+	// Jangan alihkan saat "Main Tantangan Baru" sedang memulai sesi baru
+	// (result sudah null tetapi session sudah terisi).
 	useEffect(() => {
-		if (result || !hydrated) return;
-		const timer = window.setTimeout(
-			() => navigate({ to: "/", replace: true }),
-			150,
-		);
-		return () => window.clearTimeout(timer);
-	}, [result, hydrated, navigate]);
+		if (result || session || !hydrated) return;
+		navigate({ to: "/", replace: true });
+	}, [result, session, hydrated, navigate]);
 
 	useEffect(() => {
 		if (!result) return;
@@ -77,7 +82,7 @@ function Hasil() {
 	}, [result?.isNewBest]);
 
 	if (!result) {
-		return <div aria-busy="true" className="min-h-dvh bg-bg" />;
+		return null;
 	}
 
 	const handlePlayAgain = () => {

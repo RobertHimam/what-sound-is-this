@@ -14,7 +14,7 @@ export function Nav({ showBestScore = false }: { showBestScore?: boolean }) {
 		<header className="hidden w-full items-center justify-between px-12 py-5 lg:flex">
 			<Link
 				to="/"
-				aria-label={t(locale, "backHome")}
+				aria-label={`${t(locale, "brand")} — ${t(locale, "backHome")}`}
 				className="focus-ring rounded-2xl"
 			>
 				<Brand />

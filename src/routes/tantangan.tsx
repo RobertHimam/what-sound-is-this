@@ -137,10 +137,10 @@ function Tantangan() {
 						? (error as { name?: string }).name
 						: undefined;
 				// NotAllowedError: autoplay diblokir → tampilkan tombol Putar.
-				if (name && name !== "NotAllowedError" && name !== "AbortError") {
-					setIsPlaying(false);
-					setPlaybackFailed(true);
-				}
+				if (name === "NotAllowedError" || name === "AbortError") return;
+				// NotSupportedError / error lain saat memuat klip → klip gagal dimuat.
+				setIsPlaying(false);
+				setPlaybackFailed(true);
 			});
 		}
 
@@ -172,6 +172,15 @@ function Tantangan() {
 		};
 	}, [challenge, currentIndex]);
 
+	const handlePlayRejection = useCallback((error: unknown) => {
+		setIsPlaying(false);
+		const name =
+			error && typeof error === "object" && "name" in error
+				? (error as { name?: string }).name
+				: undefined;
+		if (name === "NotSupportedError") setPlaybackFailed(true);
+	}, []);
+
 	const togglePlayback = useCallback(() => {
 		const audio = audioRef.current;
 		if (!audio) return;
@@ -182,8 +191,8 @@ function Tantangan() {
 		if (audio.ended || audio.currentTime >= (audio.duration || 0)) {
 			audio.currentTime = 0;
 		}
-		void audio.play().catch(() => setIsPlaying(false));
-	}, []);
+		void audio.play().catch(handlePlayRejection);
+	}, [handlePlayRejection]);
 
 	const replay = useCallback(() => {
 		const audio = audioRef.current;
@@ -193,8 +202,8 @@ function Tantangan() {
 		} catch {
 			// Abaikan bila metadata belum siap; play() tetap mencoba dari awal.
 		}
-		void audio.play().catch(() => setIsPlaying(false));
-	}, []);
+		void audio.play().catch(handlePlayRejection);
+	}, [handlePlayRejection]);
 
 	const handleSelect = (
 		optionClipId: string,
@@ -233,7 +242,7 @@ function Tantangan() {
 	const currentNumber = session.currentIndex + 1;
 	const last = isLastRound(session);
 	const caption = playbackFailed
-		? t(locale, "audioUnsupported")
+		? t(locale, "audioLoadFailed")
 		: isPlaying
 			? t(locale, "playingCaption")
 			: hasPlayed

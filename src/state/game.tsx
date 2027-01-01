@@ -8,8 +8,10 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { categories, clips } from "../data/clips";
 import { useDocumentHidden } from "../lib/hooks";
+import { t } from "../lib/i18n";
 import {
 	advanceOrFinish,
 	type ChallengeSession,
@@ -52,6 +54,14 @@ interface GameContextValue {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
+// Penanda sinkron apakah Hasil Tantangan ada di memori. Dipakai guard beforeLoad
+// rute /hasil agar refresh langsung dialihkan ke Beranda tanpa sempat merender.
+let resultInMemory = false;
+
+export function hasGameResult(): boolean {
+	return resultInMemory;
+}
+
 export function GameProvider({ children }: { children: ReactNode }) {
 	const [hydrated, setHydrated] = useState(false);
 	const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
@@ -60,6 +70,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 	const [result, setResult] = useState<GameResult | null>(null);
 	// Sumber kebenaran sinkron untuk aksi beruntun (klik ganda dalam satu tick).
 	const sessionRef = useRef<ChallengeSession | null>(null);
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	});
 
 	useDocumentHidden();
 
@@ -69,11 +82,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
 		setHydrated(true);
 	}, []);
 
+	// Judul, deskripsi, dan atribut bahasa mengikuti locale aktif.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname memicu penulisan ulang head setelah navigasi
 	useEffect(() => {
-		if (typeof document !== "undefined") {
-			document.documentElement.lang = locale;
-		}
-	}, [locale]);
+		if (typeof document === "undefined") return;
+		document.documentElement.lang = locale;
+		document.title = t(locale, "metaTitle");
+		document
+			.querySelector('meta[name="description"]')
+			?.setAttribute("content", t(locale, "metaDescription"));
+	}, [locale, pathname]);
 
 	const setLocale = useCallback((next: Locale) => {
 		setLocaleState(next);
@@ -83,6 +101,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 	const startChallenge = useCallback(() => {
 		const next = createSession(clips, categories, locale);
 		sessionRef.current = next;
+		resultInMemory = false;
 		setSession(next);
 		setResult(null);
 	}, [locale]);
@@ -105,6 +124,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 		const update = recordBestScore(step.finished.score);
 		setBestScore(update.bestScore);
 		setResult({ ...step.finished, ...update });
+		resultInMemory = true;
 		return true;
 	}, []);
 

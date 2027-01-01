@@ -32,7 +32,7 @@ export function LanguageToggle() {
 						aria-label={`${t(
 							locale,
 							option.value === "id" ? "languageId" : "languageEn",
-						)} (${option.label})`}
+						)} ${option.label}`}
 						onClick={() => setLocale(option.value)}
 						className={`focus-ring relative z-10 w-[50px] cursor-pointer rounded-full py-[6px] text-center text-sm leading-[1.4] font-extrabold transition-colors duration-180 ${
 							active ? "text-white" : "text-muted hover:text-ink"
