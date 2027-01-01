@@ -42,11 +42,12 @@ export default defineConfig({
 	projects: [
 		{
 			name: "chromium",
-			use: { ...mobile, isMobile: true },
+			use: { browserName: "chromium", ...mobile, isMobile: true },
 		},
 		{
 			name: "firefox",
 			use: {
+				browserName: "firefox",
 				...mobile,
 				// Workaround CFFIXED_USER_HOME hanya untuk macOS; di Linux launchOptions tidak diisi.
 				...(firefoxEnvVars ? { launchOptions: { env: firefoxEnvVars } } : {}),
@@ -54,7 +55,7 @@ export default defineConfig({
 		},
 		{
 			name: "webkit",
-			use: { ...mobile, isMobile: true },
+			use: { browserName: "webkit", ...mobile, isMobile: true },
 		},
 	],
 	webServer: {

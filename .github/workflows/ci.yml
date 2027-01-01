@@ -58,6 +58,22 @@ jobs:
       - name: Install Playwright browsers and system dependencies
         run: bunx playwright install --with-deps chromium firefox webkit
 
+      # Firefox headless di Linux tanpa perangkat suara memicu OnMediaSinkAudioError.
+      # Null sink PulseAudio memberi semua browser perangkat audio virtual agar tes playback valid.
+      - name: Start virtual audio sink for headless E2E
+        run: |
+          if ! command -v pulseaudio >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pulseaudio
+          fi
+          pulseaudio --start --exit-idle-time=-1
+          sleep 1
+          server="$(pactl info | awk -F': ' '/^Server String:/ {print $2}')"
+          export PULSE_SERVER="unix:${server}"
+          echo "PULSE_SERVER=${PULSE_SERVER}" >> "$GITHUB_ENV"
+          pactl load-module module-null-sink sink_name=virtual_speaker >/dev/null
+          pactl list short sinks
+
       - name: E2E tests (Chromium, Firefox, WebKit)
         shell: bash
         run: |
@@ -89,6 +105,8 @@ jobs:
           test -f dist/client/_redirects
           grep -qx '/\* /_shell.html 200' dist/client/_redirects
           test -d dist/client/assets
+          test -f dist/client/fonts/baloo-2-latin-var.woff2
+          test -f dist/client/fonts/nunito-latin-var.woff2
           clip_count=$(find dist/client/audio -maxdepth 1 -type f -name '*.mp3' | wc -l | tr -d ' ')
           echo "Audio clips in dist/client/audio: $clip_count"
           test "$clip_count" -eq 40
@@ -99,7 +117,7 @@ jobs:
 
       - name: Upload Playwright artifacts on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-failure-${{ github.run_attempt }}
           path: |

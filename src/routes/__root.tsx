@@ -34,12 +34,17 @@ export const Route = createRootRoute({
 		],
 		links: [
 			{
-				rel: "preconnect",
-				href: "https://fonts.googleapis.com",
+				rel: "preload",
+				href: "/fonts/baloo-2-latin-var.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
 			},
 			{
-				rel: "preconnect",
-				href: "https://fonts.gstatic.com",
+				rel: "preload",
+				href: "/fonts/nunito-latin-var.woff2",
+				as: "font",
+				type: "font/woff2",
 				crossOrigin: "anonymous",
 			},
 			{
