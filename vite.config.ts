@@ -10,6 +10,11 @@ const config = defineConfig({
 		tanstackStart({
 			spa: {
 				enabled: true,
+				// Cloudflare Pages membuang akhiran .html dan fallback ke /index.html.
+				// Shell SPA ditulis sebagai index.html agar rewrite catch-all tidak loop.
+				prerender: {
+					outputPath: "/index.html",
+				},
 			},
 		}),
 		viteReact(),

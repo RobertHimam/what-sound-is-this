@@ -892,6 +892,20 @@ test.describe("accessibility", () => {
 	});
 });
 
+test.describe("analytics", () => {
+	test("no Cloudflare beacon is injected without VITE_CF_BEACON_TOKEN", async ({
+		page,
+	}) => {
+		await page.goto("/");
+		await expect(
+			page.getByRole("heading", { name: COPY.id.homeTitle }),
+		).toBeVisible();
+		await expect(
+			page.locator('script[src*="cloudflareinsights"], script[data-cf-beacon]'),
+		).toHaveCount(0);
+	});
+});
+
 async function answerRoundCorrect(
 	page: import("@playwright/test").Page,
 	roundIndex: number,

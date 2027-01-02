@@ -10,6 +10,17 @@ import { GameProvider } from "../state/game";
 
 import appCss from "../styles.css?url";
 
+const CF_BEACON_SRC = "https://static.cloudflareinsights.com/beacon.min.js";
+
+// Token Web Analytics Cloudflare bersifat publik; hanya disuntikkan saat build
+// dengan VITE_CF_BEACON_TOKEN terisi (production). Dev/test tidak memasang beacon.
+function cfBeaconToken(): string | undefined {
+	const token = import.meta.env.VITE_CF_BEACON_TOKEN;
+	return typeof token === "string" && token.trim() !== ""
+		? token.trim()
+		: undefined;
+}
+
 export const Route = createRootRoute({
 	head: () => ({
 		meta: [
@@ -79,10 +90,18 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
+	const beaconToken = cfBeaconToken();
 	return (
 		<html lang="id">
 			<head>
 				<HeadContent />
+				{beaconToken ? (
+					<script
+						defer
+						src={CF_BEACON_SRC}
+						data-cf-beacon={JSON.stringify({ token: beaconToken })}
+					/>
+				) : null}
 			</head>
 			<body>
 				{children}

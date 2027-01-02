@@ -101,9 +101,11 @@ jobs:
       - name: Verify build output
         run: |
           set -euo pipefail
-          test -f dist/client/_shell.html
-          test -f dist/client/_redirects
-          grep -qx '/\* /_shell.html 200' dist/client/_redirects
+          test -f dist/client/index.html
+          test ! -f dist/client/_shell.html
+          test ! -f dist/client/_redirects
+          # Tanpa 404.html di root, Cloudflare Pages fallback ke /index.html untuk deep link SPA.
+          test ! -f dist/client/404.html
           test -d dist/client/assets
           test -f dist/client/fonts/baloo-2-latin-var.woff2
           test -f dist/client/fonts/nunito-latin-var.woff2
