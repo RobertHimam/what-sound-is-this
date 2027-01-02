@@ -1,8 +1,8 @@
 # PLAN — Implementasi MVP What Sound Is This
 
-**Status:** DRAFT untuk review — belum dieksekusi
+**Status:** SELESAI — M0–M6 dieksekusi; production live di `https://what-sound-is-this.pages.dev` (commit `4a59d07`). Lihat bagian 9 untuk catatan penutupan.
 **Basis:** [PRD.md](./PRD.md), [TECHSTACK.md](./TECHSTACK.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/), dan mockup [what sound is this.pen](https://pen.dev/d/6c036bbc-c603-4141-9a95-9ed504e220a5/what%20sound%20is%20this.pen)
-**Repo:** `/Users/roberthimam/Fullstack/what-sound-is-this` (docs sudah di-commit `39da35a`, belum di-push)
+**Repo:** `/Users/roberthimam/Fullstack/what-sound-is-this`
 **Estimasi indikatif:** 4–6 hari kerja sampai live di Cloudflare Pages
 
 ## 1. Sasaran Akhir
@@ -11,15 +11,15 @@ Game web statis yang bisa dimainkan dari link: layar awal → Tantangan 10 Ronde
 
 **Definisi selesai (Definition of Done):**
 
-- [ ] Semua FR-01–FR-11 di PRD berjalan dan terverifikasi.
-- [ ] Alur Tantangan penuh lulus smoke test Playwright (mobile viewport).
-- [ ] Unit test Skor, Rentetan, pemilihan Ronde, Pengecoh, storage, dan validasi konten lulus.
-- [ ] Mockup 12 frame terimplementasi; state benar/salah/English sesuai keputusan.
-- [ ] Animasi UI playful terimplementasi di Beranda, Tantangan, dan Hasil; mode `prefers-reduced-motion` berfungsi.
-- [ ] 30–50 Klip Suara asli berlisensi bebas, metadata lengkap, audio ≤ ~150 KB/klip.
-- [ ] Lighthouse mobile ≥ 90; cek aksesibilitas dasar lulus.
-- [ ] CI GitHub Actions hijau; production live di Cloudflare Pages dengan `_redirects` SPA bekerja dan Cloudflare Web Analytics aktif tanpa cookie.
-- [ ] `main` sudah di-push ke `origin` dan dokumen (`PLAN.md` final) ikut ter-commit.
+- [x] Semua FR-01–FR-11 di PRD berjalan dan terverifikasi.
+- [x] Alur Tantangan penuh lulus smoke test Playwright (viewport mobile 390×844).
+- [x] Unit test Skor, Rentetan, pemilihan Ronde, Pengecoh, storage, dan validasi konten lulus (58 test, 7 file).
+- [x] Mockup 12 frame terimplementasi; state benar/salah/English sesuai keputusan. *(Implementasi UI commit `840d733`; Nanami review UI/UX terhadap 12 frame mockup pen.dev dan memberi verdict final APPROVE di M4, termasuk state benar/salah dan English; axe 0 violations.)*
+- [x] Animasi UI playful terimplementasi di Beranda, Tantangan, dan Hasil; mode `prefers-reduced-motion` berfungsi (diverifikasi E2E).
+- [x] 30–50 Klip Suara asli berlisensi bebas, metadata lengkap, audio ≤ ~150 KB/klip (40 klip, 10 per Kategori; dicek di CI).
+- [x] Lighthouse mobile ≥ 90; cek aksesibilitas dasar lulus (Lighthouse mobile 100/100/100/100 untuk Beranda & Tantangan; Hasil via user flow).
+- [x] CI GitHub Actions hijau; production live di Cloudflare Pages dengan SPA fallback ke `/index.html` bekerja (deep link refresh 200) dan Cloudflare Web Analytics aktif tanpa cookie.
+- [x] `main` sudah di-push ke `origin` (commit kode `4a59d07` sudah) dan dokumen (`PLAN.md` final) ikut ter-commit. *(Dokumen final M6 di-commit dan di-push bersama perubahan ini oleh Erwin.)*
 
 ## 2. Keputusan yang Diminta Disetujui Saat Review
 
@@ -37,7 +37,7 @@ Ini detail yang belum dikunci di wawancara. Rekomendasi default saya:
 | D8 | Ikon & manifest PWA-lite | Tambah `manifest.webmanifest` + ikon 192/512 untuk Add to Home Screen; tanpa service worker/offline di MVP | Memenuhi platform PWA-lite tanpa kompleksitas cache |
 | D9 | Lighthouse | Audit manual/CI ringan (mis. Lighthouse CLI) pada build production; tidak blocking merge di awal | Target ≥ 90 tetap dicek sebelum rilis |
 | D10 | Cakupan bahasa Inggris | Semua layar ID diterjemahkan ke EN (copy EN Ronde/Hasil dibuat saat implementasi mengikuti GLOSSARY) | Mockup EN baru layar Beranda; ADR-0011 mewajibkan dua bahasa |
-| D11 | Pendekatan animasi | **CSS keyframes + Web Animations API** dengan helper `useReducedMotion`; tanpa library animasi eksternal. Detail di bagian 5 | Ringan untuk bundle & Lighthouse, cukup untuk micro-interaction playful, mudah dimatikan untuk reduced motion |
+| D11 | Pendekatan animasi | **CSS keyframes + Web Animations API** dengan helper `useReducedMotion`; tanpa library animasi eksternal. Detail di bagian 4 | Ringan untuk bundle & Lighthouse, cukup untuk micro-interaction playful, mudah dimatikan untuk reduced motion |
 
 Kalau tidak ada koreksi, saya anggap D1–D11 disetujui dan langsung dipakai di eksekusi.
 
@@ -57,72 +57,72 @@ M2 dan M3 bisa berjalan paralel; M4 mulai setelah M2 stabil dan minimal 8 Klip S
 
 ### M0 — Kesiapan Repo & Akses
 
-- [ ] Review & setujui PLAN.md beserta D1–D11; commit `PLAN.md`.
-- [ ] Push `main` (commit docs + plan) ke `https://github.com/RobertHimam/what-sound-is-this.git`.
-- [ ] Siapkan project Cloudflare Pages (nama project, akses akun) dan token situs Cloudflare Web Analytics.
-- [ ] Pastikan Bun sudah terpasang di mesin build/CI.
+- [x] Review & setujui PLAN.md beserta D1–D11; commit `PLAN.md`.
+- [x] Push `main` (commit docs + plan) ke `https://github.com/RobertHimam/what-sound-is-this.git`.
+- [x] Siapkan project Cloudflare Pages (project `what-sound-is-this`, production branch `main`) dan token situs Cloudflare Web Analytics (`16823ed084d1408cbc79340707b022ad`).
+- [x] Pastikan Bun sudah terpasang di mesin build/CI (CI: Bun 1.4.4).
 - **Exit:** repo publik berisi docs + plan, akses Cloudflare siap.
 
 ### M1 — Scaffolding & Tooling
 
-- [ ] Scaffold TanStack Start (React + TypeScript) memakai Bun, aktifkan mode SPA (`spa.enabled: true`), tanpa Nitro/server adapter.
-- [ ] Pasang Tailwind CSS, font Baloo 2 + Nunito, dan definisikan token warna dari variabel pen.dev.
-- [ ] Pasang Biome (lint + format), skrip `typecheck`, Bun Test, Playwright.
-- [ ] Tambah `public/_redirects` (`/* /_shell.html 200`) dan verifikasi folder output build SPA (catat path final di TECHSTACK.md).
-- [ ] Layout dasar mobile-first + route kosong (Beranda, Tantangan, Hasil) hanya untuk memastikan routing SPA bekerja.
-- **Exit:** `bun run dev`, `bun run typecheck`, `bun run lint`, `bun test`, `bun run build` lulus; build menghasilkan `_shell.html` + `_redirects`.
+- [x] Scaffold TanStack Start (React + TypeScript) memakai Bun, aktifkan mode SPA (`spa.enabled: true`), tanpa Nitro/server adapter.
+- [x] Pasang Tailwind CSS, font Baloo 2 + Nunito (akhirnya di-self-host di `public/fonts`, lihat M5), dan definisikan token warna dari variabel pen.dev.
+- [x] Pasang Biome (lint + format), skrip `typecheck`, Bun Test, Playwright.
+- [x] Verifikasi folder output build SPA dan catat path final di TECHSTACK.md (`dist/client/`). *(Catatan revisi M6: shell SPA akhirnya `dist/client/index.html`; `public/_redirects` dan `_shell.html` dihapus — lihat M6 dan ADR-0010.)*
+- [x] Layout dasar mobile-first + route kosong (Beranda, Tantangan, Hasil) hanya untuk memastikan routing SPA bekerja.
+- **Exit:** `bun run dev`, `bun run typecheck`, `bun run lint`, `bun test`, `bun run build` lulus; build akhir menghasilkan `dist/client/index.html` tanpa `_shell.html`/`_redirects`.
 
 ### M2 — Logika Domain (TDD)
 
-- [ ] `src/lib/scoring.ts`: +1 benar, +1 bonus saat Rentetan 3/6/9, reset saat salah, Skor maks 13, hitung ringkasan benar/bonus/salah.
-- [ ] `src/lib/challenge.ts`: pilih 10 `Clip` unik acak lintas Kategori, acak urutan, bentuk 4 opsi (1 benar + 3 Pengecoh dari Kategori & bahasa sama).
-- [ ] `src/lib/storage.ts`: baca/tulis Skor Terbaik (hanya naik) + locale (default `id`) dengan try/catch.
-- [ ] `src/lib/i18n.ts`: kamus ID/EN terpusat untuk seluruh copy.
-- [ ] Tipe data `Category`, `Clip`, `Round`, `Challenge`, `Locale` di `src/data` / `src/types`.
-- [ ] Test wajib: 10 benar = 13; salah di Ronde 4 mereset bonus; 10 Klip unik; selalu 3 Pengecoh valid; Kategori dengan jawaban < 4 tidak lolos validasi; storage gagal tidak membuat app crash.
+- [x] `src/lib/scoring.ts`: +1 benar, +1 bonus saat Rentetan 3/6/9, reset saat salah, Skor maks 13, hitung ringkasan benar/bonus/salah.
+- [x] `src/lib/challenge.ts`: pilih 10 `Clip` unik acak lintas Kategori, acak urutan, bentuk 4 opsi (1 benar + 3 Pengecoh dari Kategori & bahasa sama).
+- [x] `src/lib/storage.ts`: baca/tulis Skor Terbaik (hanya naik) + locale (default `id`) dengan try/catch (key `wsit.bestScore`, `wsit.locale`).
+- [x] `src/lib/i18n.ts`: kamus ID/EN terpusat untuk seluruh copy.
+- [x] Tipe data `Category`, `Clip`, `Round`, `Challenge`, `Locale` di `src/data` / `src/types`.
+- [x] Test wajib: 10 benar = 13; salah di Ronde 4 mereset bonus; 10 Klip unik; selalu 3 Pengecoh valid; Kategori dengan jawaban < 4 tidak lolos validasi; storage gagal tidak membuat app crash.
 - **Exit:** seluruh unit test lulus, logika murni tanpa ketergantungan React.
 
 ### M3 — Konten & Audio
 
-- [ ] Kurasi 40 Klip Suara CC0/public domain: 10 Hewan, 10 Alat, 10 Alam, 10 Kendaraan.
-- [ ] Normalisasi & kompresi audio (~≤ 150 KB/klip), simpan di `public/audio/`.
-- [ ] Metadata `id`, `categoryId`, label `id` & `en`, `audioFile`, `source`, `license` untuk tiap Klip Suara.
-- [ ] Test validasi konten: jumlah 30–50, tiap Kategori ≥ 4 jawaban unik, tidak ada file/label yang hilang, tidak ada ID duplikat.
-- [ ] Review kualitas: tiap Klip Suara dapat dikenali jelas dari suaranya, bukan suara ambigu.
+- [x] Kurasi 40 Klip Suara CC0/public domain: 10 Hewan, 10 Alat, 10 Alam, 10 Kendaraan.
+- [x] Normalisasi & kompresi audio (~≤ 150 KB/klip), simpan di `public/audio/` (diverifikasi CI: 40 mp3, 0 file > 150 KB).
+- [x] Metadata `id`, `categoryId`, label `id` & `en`, `audioFile`, `source`, `license` untuk tiap Klip Suara.
+- [x] Test validasi konten: jumlah 30–50, tiap Kategori ≥ 4 jawaban unik, tidak ada file/label yang hilang, tidak ada ID duplikat.
+- [x] Review kualitas: tiap Klip Suara dapat dikenali jelas dari suaranya, bukan suara ambigu.
 - **Exit:** koleksi lengkap lolos test validasi dan review konten.
 
 ### M4 — UI & Alur (Implementasi Mockup)
 
-- [ ] Port komponen dari `Components`: Button Primary, Button Replay, Language Toggle, Category Chip, Status Bar Mobile, Answer Option (default/correct/wrong), HUD pills, Round Dots, Listen Card, Feedback Card, CTA Lanjut.
-- [ ] Layar `Beranda`: hero "Suara apa ini?", toggle ID/EN, Skor Terbaik, badge Kategori, langkah 1–2–3, CTA Mulai Tantangan.
-- [ ] Layar `Tantangan`: HUD Skor + Rentetan, heading Ronde X dari 10, 10 dot progres, Listen Card (autoplay, fallback tombol Putar, putar ulang bebas), 4 opsi, umpan balik benar/salah, CTA `Lanjut ke Ronde X`.
-- [ ] Layar `Hasil`: ringkasan Skor, maks 13, progres Skor, rincian benar/bonus/salah, update Skor Terbaik, CTA Main Tantangan Baru + Kembali ke Beranda.
-- [ ] Semua status dalam bahasa aktif (ID/EN); preferensi bahasa tersimpan.
-- [ ] Perilaku autoplay: tangani `play()` yang ditolak → tombol Putar; preload Klip Suara berikutnya bila memungkinkan.
-- [ ] Responsif 390px (mobile) dan 1440px (desktop) sesuai frame pen.dev.
-- [ ] Implementasi seluruh animasi playful di bagian 5 (waveform dance, confetti, shake, pop, count-up, stagger) memakai CSS keyframes + Web Animations API, dengan fallback `prefers-reduced-motion`.
-- [ ] Aksesibilitas: fokus keyboard terlihat, ARIA pada tombol audio dan grup opsi, kontras teks.
-- **Exit:** seluruh alur bisa dimainkan end-to-end; perbandingan visual dengan 12 frame mockup disetujui; semua animasi di bagian 5 berfungsi dan tidak memblokir input.
+- [x] Port komponen dari `Components`: Button Primary, Button Replay, Language Toggle, Category Chip, Status Bar Mobile, Answer Option (default/correct/wrong), HUD pills, Round Dots, Listen Card, Feedback Card, CTA Lanjut.
+- [x] Layar `Beranda`: hero "Suara apa ini?", toggle ID/EN, Skor Terbaik, badge Kategori, langkah 1–2–3, CTA Mulai Tantangan.
+- [x] Layar `Tantangan`: HUD Skor + Rentetan, heading Ronde X dari 10, 10 dot progres, Listen Card (autoplay, fallback tombol Putar, putar ulang bebas), 4 opsi, umpan balik benar/salah, CTA `Lanjut ke Ronde X`.
+- [x] Layar `Hasil`: ringkasan Skor, maks 13, progres Skor, rincian benar/bonus/salah, update Skor Terbaik, CTA Main Tantangan Baru + Kembali ke Beranda.
+- [x] Semua status dalam bahasa aktif (ID/EN); preferensi bahasa tersimpan.
+- [x] Perilaku autoplay: tangani `play()` yang ditolak → tombol Putar; preload Klip Suara berikutnya bila memungkinkan.
+- [x] Responsif 390px (mobile) dan 1440px (desktop) sesuai frame pen.dev.
+- [x] Implementasi seluruh animasi playful di bagian 4 (waveform dance, confetti, shake, pop, count-up, stagger) memakai CSS keyframes + Web Animations API, dengan fallback `prefers-reduced-motion`.
+- [x] Aksesibilitas: fokus keyboard terlihat, ARIA pada tombol audio dan grup opsi, kontras teks.
+- **Exit:** seluruh alur bisa dimainkan end-to-end; perbandingan visual dengan 12 frame mockup disetujui (Nanami, verdict final APPROVE di M4; axe 0 violations); semua animasi di bagian 4 berfungsi dan tidak memblokir input.
 
 ### M5 — QA, Performa, Aksesibilitas
 
-- [ ] Smoke test Playwright: buka Beranda → mulai → jawab 10 Ronde → Hasil → Skor Terbaik tersimpan → mulai Tantangan baru.
-- [ ] Test tambahan: toggle bahasa persist, putar ulang audio, refresh di tengah Tantangan (Skor Terbaik tetap ada), storage diblokir.
-- [ ] QA manual lintas browser (2 versi terakhir Chrome, Safari, Firefox, Edge; utamakan iOS Safari & Android Chrome untuk autoplay).
-- [ ] Lighthouse mobile ≥ 90 pada build production; cek ukuran total aset audio.
-- [ ] Cek aksesibilitas dasar (keyboard, kontras, ARIA, reduced motion).
-- [ ] QA animasi: tidak ada layout shift/horizontal scroll saat animasi berjalan; input tidak pernah tertunda oleh animasi; mode `prefers-reduced-motion` (emulasi Playwright) mematikan loop/confetti/shake.
-- **Exit:** tidak ada bug blocker; temuan minor terdokumentasi.
+- [x] Smoke test Playwright: buka Beranda → mulai → jawab 10 Ronde → Hasil → Skor Terbaik tersimpan → mulai Tantangan baru.
+- [x] Test tambahan: toggle bahasa persist, putar ulang audio, refresh di tengah Tantangan (Skor Terbaik tetap ada), storage diblokir.
+- [ ] QA manual lintas browser (2 versi terakhir Chrome, Safari, Firefox, Edge; utamakan iOS Safari & Android Chrome untuk autoplay). *(Sebagian: E2E Playwright berjalan di Chromium, Firefox, dan WebKit; belum diuji di perangkat fisik iOS Safari/Android Chrome.)*
+- [x] Lighthouse mobile ≥ 90 pada build production; cek ukuran total aset audio (Lighthouse mobile 100/100/100/100 untuk Beranda & Tantangan; Hasil via user flow).
+- [x] Cek aksesibilitas dasar (keyboard, kontras, ARIA, reduced motion).
+- [x] QA animasi: tidak ada layout shift/horizontal scroll saat animasi berjalan; input tidak pernah tertunda oleh animasi; mode `prefers-reduced-motion` (emulasi Playwright) mematikan loop/confetti/shake.
+- **Exit:** tidak ada bug blocker; temuan minor terdokumentasi (lihat bagian 9).
 
 ### M6 — CI, Deploy & Launch
 
-- [ ] GitHub Actions: `bun install --frozen-lockfile` → typecheck → lint → `bun test` → smoke Playwright → `bun run build`.
-- [ ] Hubungkan repo ke Cloudflare Pages: build `bun run build`, output directory sesuai hasil verifikasi M1, `_redirects` ada di output.
-- [ ] Pasang beacon Cloudflare Web Analytics via env publik saat build; verifikasi tidak ada cookie dan tidak ada data pribadi.
-- [ ] Deploy preview dari PR; cek deep link (refresh di rute non-root tidak 404).
-- [ ] Deploy production dari `main`; uji asap URL produksi di mobile & desktop.
-- [ ] Update dokumen (PLAN.md status selesai, catatan versi/TECHSTACK bila ada), commit, push, dan lapor hasil.
-- **Exit:** MVP live di URL Cloudflare Pages, CI hijau, semua checklist DoD tercentang.
+- [x] GitHub Actions: `bun install --frozen-lockfile` → typecheck → lint → `bun test` → E2E Playwright 3 browser (Chromium, Firefox, WebKit; PulseAudio null sink untuk audio Firefox headless) → `bun run build` → verifikasi output build (index.html ada; tidak ada `_shell.html`/`_redirects`/`404.html`; 40 audio ≤ 150 KB; font ada).
+- [x] Cloudflare Pages project `what-sound-is-this`: build `bun run build`, output directory `dist/client/`, deploy production via direct upload `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --force`. SPA fallback otomatis ke `/index.html`; `_redirects` dan `_shell.html` dihapus (lihat ADR-0010).
+- [x] Pasang beacon Cloudflare Web Analytics via env publik `VITE_CF_BEACON_TOKEN` saat build; terverifikasi beacon terpanggil, 0 cookie, tanpa data pribadi, tanpa console error.
+- [x] Deploy preview (`https://preview.what-sound-is-this.pages.dev`); cek deep link (refresh di `/tantangan` dan `/hasil` tidak 404).
+- [x] Deploy production dari `main` (commit `4a59d07`); uji asap URL produksi `https://what-sound-is-this.pages.dev`.
+- [x] Update dokumen (PLAN.md status selesai, catatan versi/TECHSTACK, ADR-0010), commit, push, dan lapor hasil. *(Dokumen final M6 di-commit dan di-push bersama perubahan ini oleh Erwin.)*
+- **Exit:** MVP live di URL Cloudflare Pages, CI hijau, semua checklist DoD tercentang kecuali butir yang dianotasi.
 
 ## 4. UI Animation & Micro-interactions (Playful)
 
@@ -181,7 +181,7 @@ Prinsip: animasi harus terasa **hidup, lucu, dan memantul** (spring/overshoot), 
 
 | Risiko | Dampak | Mitigasi |
 |--------|--------|----------|
-| Mode SPA TanStack Start masih bergerak / output build berbeda dari dugaan | Scaffolding molor | Verifikasi `spa.enabled` + `_shell.html` + `_redirects` di M1 sebelum fitur dibangun; kunci versi di `bun.lock` |
+| Mode SPA TanStack Start masih bergerak / output build berbeda dari dugaan | Scaffolding molor | Verifikasi `spa.enabled` dan folder output di M1 sebelum fitur dibangun; kunci versi di `bun.lock`. Catatan final: shell default `_shell.html` + `_redirects` ternyata memicu redirect loop di Cloudflare Pages; diganti `spa.prerender.outputPath: "/index.html"` (commit `4a59d07`, ADR-0010) |
 | Autoplay diblokir di mobile (khususnya iOS Safari) | Klip tidak terdengar | Fallback tombol Putar + uji di perangkat/browser nyata sejak M4 |
 | Lisensi/kualitas Klip Suara tidak seragam | Masalah hukum atau permainan tidak adil | Catat sumber & lisensi per klip; review kualitas; test validasi konten |
 | Copy EN layar Ronde/Hasil belum ada di mockup | UI EN tertinggal | Tulis kamus EN bersamaan dengan tiap komponen; review istilah dengan GLOSSARY |
@@ -207,3 +207,26 @@ Prinsip: animasi harus terasa **hidup, lucu, dan memantul** (spring/overshoot), 
 3. Konfirmasi 40 Klip Suara (10 per Kategori) dan sumber lisensi mana yang Anda preferensikan — kalau tidak ada preferensi, saya pakai CC0/public domain dan catat sumbernya.
 
 Setelah PLAN disetujui, saya mulai M0 dan melaporkan hasil tiap milestone sebelum lanjut ke milestone berikutnya.
+
+## 9. Catatan Penutupan (M6)
+
+**Production:** `https://what-sound-is-this.pages.dev` — Cloudflare Pages project `what-sound-is-this`, production branch `main`, direct upload via `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --force`. Deploy production terakhir: commit `4a59d07`. Preview alias: `https://preview.what-sound-is-this.pages.dev`.
+
+**Output build (`dist/client/`):**
+- Shell SPA adalah `dist/client/index.html` (`vite.config.ts`: `spa.prerender.outputPath: "/index.html"`).
+- Tidak ada `_shell.html`, `_redirects`, maupun `404.html`. Cloudflare Pages otomatis fallback ke `/index.html` untuk rute yang tidak cocok selama tidak ada `404.html` di root.
+- Alasan perubahan: aturan `_redirects` `/* /_shell.html 200` memicu redirect loop karena Pages membuang akhiran `.html` (308 ke `/_shell`). Detail di [ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md).
+- Berisi juga `assets/`, `audio/` (40 mp3, masing-masing ≤ 150 KB), `fonts/`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`, `robots.txt`.
+
+**Analytics:** beacon `static.cloudflareinsights.com/beacon.min.js` disuntik di `src/routes/__root.tsx` hanya bila env build `VITE_CF_BEACON_TOKEN` terisi. Token situs publik `16823ed084d1408cbc79340707b022ad` (host `what-sound-is-this.pages.dev`, `auto_install: false` di dashboard). Build CI tanpa env tidak menyertakan beacon; build deploy menyertakannya. Terverifikasi di production: beacon terpanggil, 0 cookie, tanpa data pribadi, tanpa console error.
+
+**Font:** di-self-host di `public/fonts/` (`baloo-2-latin-var.woff2`, `nunito-latin-var.woff2`, lisensi OFL), bukan Google Fonts; `font-display: optional`; preload di `src/routes/__root.tsx`. CLS 0.
+
+**Test & CI:** Playwright projects kini benar-benar Chromium, Firefox, WebKit (`browserName` eksplisit); 14 test E2E × 3 browser = 42 test lulus. `.github/workflows/ci.yml`: Bun 1.4.4, frozen lockfile, typecheck, lint, unit test (58 test), Playwright 3 browser + PulseAudio null sink untuk audio Firefox headless, build, verifikasi output build. Lighthouse mobile 100/100/100/100 untuk Beranda & Tantangan; Hasil via user flow.
+
+**PWA-lite:** `public/manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `robots.txt`. Verifikasi production: `/`, `/tantangan`, `/hasil` refresh 200 (`/hasil` tanpa sesi di-redirect SPA ke `/`), audio 200, beacon jalan, 0 cookie, tanpa error.
+
+**Catatan minor yang tersisa:**
+- Belum diuji di perangkat fisik iOS Safari / Android Chrome (hanya emulasi Playwright).
+- Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
+- `auto_install: false` adalah setelan dashboard Cloudflare, tidak dapat diverifikasi dari repo.

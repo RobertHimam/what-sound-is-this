@@ -11,7 +11,7 @@
 | Q7 | Aturan Skor & umpan balik | 1 poin per Tebakan benar + 1 bonus setiap Rentetan mencapai 3 (Ronde 3, 6, 9); salah reset Rentetan; umpan balik instan; Skor maks 13 | ADR-0007, GLOSSARY | terkunci (B) |
 | Q8 | Akun, penyimpanan & leaderboard | Tanpa akun dan tanpa leaderboard; Skor Terbaik disimpan di localStorage perangkat | ADR-0008, GLOSSARY | terkunci (B) |
 | Q9 | Stack frontend | Bun + TanStack Start mode SPA + TypeScript + Tailwind CSS; aplikasi sepenuhnya statis | ADR-0009 | terkunci (B + follow-up) |
-| Q10 | Hosting & deployment | Cloudflare Pages (aset statis + `_redirects` catch-all ke `/_shell.html`) | ADR-0010 | terkunci (A) |
+| Q10 | Hosting & deployment | Cloudflare Pages (aset statis; shell SPA `dist/client/index.html`, fallback SPA otomatis, tanpa `_redirects` — revisi M6 dari `_redirects` catch-all ke `/_shell.html`) | ADR-0010 | terkunci (A) |
 | Q11 | Bahasa antarmuka | Bilingual ID/EN dengan toggle, default Indonesia, preferensi tersimpan di perangkat; label Kategori & jawaban dua bahasa | ADR-0011 | terkunci (C) |
 | Q12 | Pemutaran Klip Suara | Autoplay tiap Ronde + putar ulang bebas; fallback tombol Putar jika autoplay diblokir | ADR-0012 | terkunci (A) |
 | Q13 | Pemilihan Ronde per Tantangan | 10 Klip Suara berbeda, acak campur semua Kategori, tanpa layar pilih Kategori | ADR-0013 | terkunci (A) |

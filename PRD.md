@@ -177,7 +177,7 @@ Contoh: 10 Tebakan benar berturut-turut = 10 poin + 3 bonus = **13**. Jika salah
 
 | Integrasi | Fungsi |
 |-----------|--------|
-| Cloudflare Pages | Hosting aset statis dan rewrite SPA |
+| Cloudflare Pages | Hosting aset statis dan SPA fallback otomatis ke `/index.html` |
 | Cloudflare Web Analytics | Pageview dan Core Web Vitals agregat, tanpa cookie |
 | Tidak ada | Backend/API, database, auth, payment, atau layanan suara pihak ketiga |
 

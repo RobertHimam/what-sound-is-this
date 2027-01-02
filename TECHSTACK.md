@@ -1,6 +1,6 @@
 # TECHSTACK — What Sound Is This
 
-**Status:** Draft terkunci dari wawancara grill-with-docs (Q1–Q16)
+**Status:** Final (M0–M6 selesai) — awalnya draft terkunci dari wawancara grill-with-docs (Q1–Q16), detail teknis di bagian 9–14 diperbarui sesuai implementasi terverifikasi
 **Dokumen terkait:** [PRD.md](./PRD.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/)
 **Cakupan:** MVP web app statis tanpa backend
 
@@ -13,11 +13,11 @@
 | Framework UI & routing | **TanStack Start** (React) dalam **mode SPA** | Routing type-safe + React; tanpa SSR/server runtime di produksi |
 | Build tool | **Vite** | Bagian dari toolchain TanStack Start; konfigurasi `spa.enabled: true` ([ADR-0009](./docs/adr/0009-stack-bun-tanstack-start-spa.md)) |
 | Styling | **Tailwind CSS** | Styling util-first untuk UI mobile-first playful & colorful ([ADR-0014](./docs/adr/0014-visual-playful-colorful.md)) |
-| Hosting | **Cloudflare Pages** | Aset statis di CDN, rewrite SPA via `_redirects` ([ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md)) |
-| Analytics | **Cloudflare Web Analytics** | Pageview agregat tanpa cookie ([ADR-0015](./docs/adr/0015-analytics-cloudflare-tanpa-cookie.md)) |
+| Hosting | **Cloudflare Pages** | Aset statis di CDN; SPA fallback otomatis ke `/index.html` ([ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md)) |
+| Analytics | **Cloudflare Web Analytics** | Pageview agregat tanpa cookie; beacon hanya disuntik saat build dengan `VITE_CF_BEACON_TOKEN` ([ADR-0015](./docs/adr/0015-analytics-cloudflare-tanpa-cookie.md)) |
 | Penyimpanan | **localStorage** | Hanya Skor Terbaik dan preferensi bahasa; tanpa database ([ADR-0008](./docs/adr/0008-tanpa-akun-skor-terbaik-lokal.md), [ADR-0011](./docs/adr/0011-ui-bilingual-id-en.md)) |
-| Test | **Bun Test** + **Playwright** | Unit test logika Skor/pemilihan Ronde + 1 smoke test alur Tantangan penuh ([ADR-0016](./docs/adr/0016-constraint-nonfungsional-baseline.md)) |
-| CI | **GitHub Actions** | Menjalankan typecheck, lint, test, build sebelum deploy |
+| Test | **Bun Test** + **Playwright** | 58 unit test (7 file); 14 test E2E × 3 browser (Chromium, Firefox, WebKit) = 42 test ([ADR-0016](./docs/adr/0016-constraint-nonfungsional-baseline.md)) |
+| CI | **GitHub Actions** | Bun 1.4.4, frozen lockfile: typecheck, lint, unit test, E2E 3 browser, build, verifikasi output build |
 
 Tidak ada: backend API, database, auth, server functions, SSR produksi, payment, atau layanan suara pihak ketiga.
 
@@ -34,12 +34,12 @@ Browser (mobile-first)
 ```
 
 - Seluruh logika permainan berjalan di klien; tidak ada panggilan jaringan ke backend saat bermain.
-- Aset audio dan metadata disajikan dari domain yang sama.
-- Hasil build adalah situs statis dengan shell `/_shell.html`; semua rute non-aset di-rewrite ke shell tersebut.
+- Aset audio, font, dan metadata disajikan dari domain yang sama.
+- Hasil build adalah situs statis dengan shell SPA `dist/client/index.html`; rute non-aset yang tidak cocok dengan file dilayani `/index.html` oleh fallback otomatis Cloudflare Pages (tanpa `_redirects`).
 
 ## 3. TanStack Start Mode SPA
 
-Aktifkan mode SPA di `vite.config.ts`:
+Aktifkan mode SPA di `vite.config.ts` dengan shell SPA ditulis sebagai `index.html`:
 
 ```ts
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
@@ -50,13 +50,17 @@ export default defineConfig({
     tanstackStart({
       spa: {
         enabled: true,
+        prerender: {
+          outputPath: '/index.html',
+        },
       },
     }),
   ],
 })
 ```
 
-- Build SPA menghasilkan shell statis `/_shell.html` (prerender root route).
+- Build SPA menghasilkan shell statis `dist/client/index.html` (prerender root route). Tidak ada `_shell.html` maupun `_redirects` di output.
+- `outputPath: '/index.html'` wajib: nama default `_shell.html` memicu redirect loop di Cloudflare Pages (lihat [ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md)).
 - Tidak ada server function atau server route; jangan menambahkan `nitro`/adapter server.
 - Jika perlu mematikan SSR secara eksplisit untuk route, gunakan `defaultSsr: false` di `src/start.ts`.
 - Rute aplikasi diatur dengan file-based routing TanStack Router: layar awal, layar Tantangan, layar hasil.
@@ -104,7 +108,7 @@ export interface Round {
 | Skor Terbaik | `localStorage` | Integer 0–13; diperbarui hanya jika Skor akhir lebih tinggi |
 | Preferensi bahasa | `localStorage` | `'id'` (default) atau `'en'`; dibaca saat aplikasi dimuat |
 
-- Nama key penyimpanan belum ditetapkan; usulan: `wsit.bestScore` dan `wsit.locale`.
+- Nama key penyimpanan: `wsit.bestScore` dan `wsit.locale` (`src/lib/storage.ts`).
 - Bungkus akses `localStorage` dengan try/catch agar aplikasi tetap berjalan bila storage diblokir browser.
 
 ## 6. Logika Permainan (Modul Murni)
@@ -137,93 +141,129 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 
 | Setting | Nilai |
 |---------|-------|
+| Project Cloudflare Pages | `what-sound-is-this` |
+| Production URL | `https://what-sound-is-this.pages.dev` |
+| Preview alias | `https://preview.what-sound-is-this.pages.dev` |
+| Production branch | `main` |
 | Build command | `bun run build` |
-| Output directory | `dist/client/` — terverifikasi M1: berisi `_shell.html`, `_redirects`, dan `assets/` (jangan pakai `dist/server/`) |
-| Rewrite SPA | File `_redirects` di folder output: `/* /_shell.html 200` |
-| Environment | Hanya nilai publik (mis. token situs Cloudflare Web Analytics); tidak ada secret di bundle klien |
+| Output directory | `dist/client/` — berisi `index.html`, `assets/`, `audio/`, `fonts/`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`, `robots.txt` (jangan pakai `dist/server/`) |
+| SPA fallback | Bawaan Cloudflare Pages ke `/index.html`; tidak ada `_redirects`, `_shell.html`, maupun `404.html` di output |
+| Deploy command (production, direct upload) | `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --force` |
+| Environment build | `VITE_CF_BEACON_TOKEN` (token situs publik, boleh ada di bundle klien); tidak ada secret lain |
 
-- Cloudflare Pages menyajikan aset statis dari folder output lalu me-rewrite 404 non-aset ke `/_shell.html` sesuai aturan `_redirects`.
-- Preview deployment per branch dapat dipakai untuk review PR; produksi di-deploy dari `main`.
+- Cloudflare Pages menyajikan aset statis dari folder output; rute non-aset yang tidak cocok dengan file apa pun dilayani `/index.html` secara otomatis selama tidak ada `404.html` di root output.
+- **Jangan** menambahkan `_redirects` catch-all ke shell: aturan `/* /_shell.html 200` menyebabkan redirect loop karena Pages membuang akhiran `.html` (308 ke `/_shell`). Lihat [ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md).
+- Preview deployment per branch tersedia di Cloudflare Pages; produksi di-deploy dari `main` (deploy production terakhir: commit `4a59d07`).
+- Build CI (`.github/workflows/ci.yml`) tidak mengisi `VITE_CF_BEACON_TOKEN`, jadi artefak CI tidak memuat beacon. Build deploy mengisi env tersebut sehingga `dist/client/index.html` memuat beacon.
 - Jangan menambahkan preset server Nitro/Bun; aplikasi murni statis.
+- Terverifikasi di production: `/`, `/tantangan`, `/hasil` (refresh) merespons 200; `/hasil` tanpa sesi di-redirect di sisi SPA ke `/`; audio, font, manifest, dan robots.txt 200.
 
 ## 10. Analytics
 
-- Pasang beacon **Cloudflare Web Analytics** di dokumen shell (root route), token site dari konfigurasi build publik.
+- Beacon **Cloudflare Web Analytics** (`https://static.cloudflareinsights.com/beacon.min.js`) disuntik di `src/routes/__root.tsx` **hanya bila** env build `VITE_CF_BEACON_TOKEN` terisi (string tidak kosong). Dev/test tanpa env tidak memasang beacon; ada E2E yang memverifikasi ini.
+- Site token publik: `16823ed084d1408cbc79340707b022ad` (host `what-sound-is-this.pages.dev`, `auto_install: false` di dashboard Cloudflare). Token ini memang publik dan aman berada di HTML; tetap jangan pernah menaruh secret Cloudflare di repo.
+- Terverifikasi di production: beacon terpanggil, 0 cookie, tanpa data pribadi, tanpa console error.
 - Tidak ada cookie, ID pengguna, atau event kustom per pemain; tidak perlu cookie banner.
 
 ## 11. Testing & CI
 
-### Unit test — Bun Test (`bun test`)
+### Unit test — Bun Test (`bun run test` → `bun test src/`)
 
+- 58 test di 7 file (`scoring`, `challenge`, `storage`, `i18n`, `session`, `clips`, `smoke`).
 - Perhitungan Skor: benar +1, bonus pada Rentetan 3/6/9, reset saat salah, Skor maksimum 13.
 - Pemilihan Tantangan: 10 Klip unik, tidak ada duplikat, 4 opsi per Ronde, 3 Pengecoh dari Kategori dan bahasa yang sama.
 - Penyimpanan lokal: Skor Terbaik hanya naik, locale default `id` dan persist.
 
-### Smoke test E2E — Playwright
+### E2E — Playwright (`bun run test:e2e`)
 
-- Satu skenario: buka layar awal → mulai Tantangan → jawab 10 Ronde → lihat Skor akhir → Skor Terbaik tersimpan → mulai Tantangan baru.
-- Jalankan pada viewport mobile.
+- `playwright.config.ts` mendefinisikan tiga project dengan `browserName` eksplisit: `chromium`, `firefox`, `webkit` (viewport mobile 390×844, `hasTouch`). Firefox di macOS memakai `CFFIXED_USER_HOME` sementara; di Linux tidak.
+- 14 test (`e2e/smoke.spec.ts` 2 + `e2e/features.spec.ts` 12) × 3 browser = 42 test: alur Tantangan penuh, bilingual, putar ulang, fallback autoplay, refresh, storage diblokir, reduced motion, tanpa horizontal scroll/layout shift, keyboard/ARIA/kontras, dan tidak ada beacon tanpa `VITE_CF_BEACON_TOKEN`.
 
-### CI — GitHub Actions
+### CI — GitHub Actions (`.github/workflows/ci.yml`)
 
-Pipeline pada pull request dan push ke `main`:
+Pipeline pada pull request dan push ke `main` (job `verify`, Ubuntu, timeout 25 menit):
 
-1. `bun install --frozen-lockfile`
-2. Typecheck (`tsc --noEmit`)
-3. Lint (tool mengikuti scaffold; belum dikunci)
-4. `bun test`
-5. Smoke test Playwright
-6. `bun run build`
+1. Setup Bun `1.4.4`
+2. `bun install --frozen-lockfile`
+3. Typecheck (`bun run typecheck`)
+4. Lint (`bun run lint`, Biome)
+5. Unit test (`bun run test`)
+6. Install browser Playwright (`chromium firefox webkit`) + mulai PulseAudio null sink (`virtual_speaker`) agar audio Firefox headless tidak gagal
+7. E2E (`bun run test:e2e`); saat gagal, ringkasan error ditulis ke anotasi dan artefak (`playwright-report/`, `test-results/`, `e2e.log`) diunggah
+8. `bun run build`
+9. Verifikasi output build: `dist/client/index.html` ada; tidak ada `_shell.html`, `_redirects`, `404.html`; 40 file audio `.mp3` masing-masing ≤ 150 KB; `fonts/baloo-2-latin-var.woff2` dan `fonts/nunito-latin-var.woff2` ada
 
 ### Performa & aksesibilitas
 
-- Lighthouse mobile ≥ 90 dicek sebelum rilis (manual atau tool CI yang dipilih saat implementasi).
-- Audit aksesibilitas otomatis, E2E semua layar, dan target Lighthouse ≥ 95 tidak diwajibkan di MVP.
+- Lighthouse mobile production: **100/100/100/100** untuk Beranda dan Tantangan; Hasil diukur via user flow.
+- Catatan: kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
+- Audit aksesibilitas otomatis, E2E semua layar, dan target Lighthouse ≥ 95 awalnya di luar MVP; E2E kini mencakup semua layar dan aksesibilitas dasar.
+
+### Font
+
+- Font di-self-host di `public/fonts/`: `baloo-2-latin-var.woff2` (Baloo 2, weight 500–800) dan `nunito-latin-var.woff2` (Nunito, weight 400–800), masing-masing dengan lisensi OFL (`OFL-Baloo2.txt`, `OFL-Nunito.txt`). Tidak ada request ke Google Fonts.
+- `@font-face` di `src/styles.css` memakai `font-display: optional`; kedua font di-preload di `src/routes/__root.tsx`. CLS 0.
+
+### PWA-lite
+
+- `public/manifest.webmanifest` (display `standalone`, ikon 192 & 512), `public/icon-192.png`, `public/icon-512.png`, `public/robots.txt`. Tanpa service worker/offline.
 
 ## 12. Perintah Pengembangan
 
 | Perintah | Fungsi |
 |----------|--------|
 | `bun install` | Pasang dependensi |
-| `bun run dev` | Menjalankan dev server Vite |
-| `bun run build` | Build SPA statis (menghasilkan `_shell.html`) |
-| `bun test` | Menjalankan unit test Bun Test |
-| `bunx playwright test` | Menjalankan smoke test Playwright |
+| `bun run dev` | Menjalankan dev server Vite di port 3000 |
+| `bun run build` | Build SPA statis (menghasilkan `dist/client/index.html`) |
+| `bun run preview` | Preview build Vite |
+| `bun run typecheck` | Typecheck (`tsc --noEmit`) |
+| `bun run lint` | Lint Biome |
+| `bun run test` | Unit test Bun Test (`bun test src/`) |
+| `bun run test:e2e` | E2E Playwright (Chromium, Firefox, WebKit) |
+| `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --force` | Deploy production (direct upload) |
 
-## 13. Struktur Folder (Usulan, Bukan Keputusan Terkunci)
+## 13. Struktur Folder
 
 ```
 what-sound-is-this/
 ├─ PRD.md
 ├─ TECHSTACK.md
+├─ PLAN.md
 ├─ GLOSSARY.md
 ├─ docs/
 │  ├─ grill-ledger.md
 │  └─ adr/
+├─ e2e/                      # smoke.spec.ts, features.spec.ts, fixtures, helpers
 ├─ public/
-│  ├─ _redirects
-│  └─ audio/                 # Klip Suara terkompresi
+│  ├─ audio/                 # 40 Klip Suara terkompresi (≤ 150 KB)
+│  ├─ fonts/                 # font variable + lisensi OFL
+│  ├─ icon-192.png, icon-512.png
+│  ├─ manifest.webmanifest
+│  └─ robots.txt
 ├─ src/
-│  ├─ routes/                # layar awal, Tantangan, hasil
+│  ├─ routes/                # __root, index (Beranda), tantangan, hasil
 │  ├─ data/clips.ts          # metadata Klip Suara & Kategori
-│  ├─ lib/                   # challenge, scoring, storage, i18n
+│  ├─ lib/                   # challenge, scoring, storage, i18n, session, hooks
+│  ├─ state/                 # GameProvider
 │  └─ components/
-├─ tests/                    # Bun Test + Playwright smoke
-└─ .github/workflows/ci.yml
+├─ .github/workflows/ci.yml
+├─ vite.config.ts
+└─ playwright.config.ts
 ```
 
-## 14. Detail Teknis yang Sudah Diverifikasi (M1) & Belum Dikunci
+## 14. Detail Teknis Terverifikasi & Catatan Tersisa
 
-Sudah terverifikasi saat scaffolding M1:
-- Output directory final build SPA: `dist/client/` (berisi `_shell.html`, `_redirects`, `assets/`); `dist/server/` adalah artefak TanStack Start yang tidak dipakai Cloudflare Pages.
-- Tool lint/format: Biome (`biome.json`); TanStack Start 1.170.3 + React 19 + Vite 8 + Tailwind CSS v4 + TypeScript 6.
+Terverifikasi (M1–M6):
+- Output directory final build SPA: `dist/client/` berisi `index.html` (shell SPA), `assets/`, `audio/` (40 mp3), `fonts/`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`, `robots.txt`; tanpa `_shell.html`, `_redirects`, `404.html`. `dist/server/` adalah artefak TanStack Start yang tidak dipakai Cloudflare Pages.
+- Tool lint/format: Biome (`biome.json`); TanStack Start 1.170.3 + React 19 + Vite 8 + Tailwind CSS v4 + TypeScript 6; Playwright 1.66 (`@playwright/test` ^1.57.0 di `package.json`).
 - Unit test dijalankan lewat `bun run test` (`bun test src/`) agar file Playwright di `e2e/` tidak ikut ter-scan.
+- Production live di `https://what-sound-is-this.pages.dev` (commit `4a59d07`): deep link refresh 200, audio 200, beacon jalan, 0 cookie, tanpa error console.
+- Kunci localStorage: `wsit.bestScore` dan `wsit.locale` (D5).
 
-Belum dikunci:
-- Library komponen/ikon (usulan D7: komponen Tailwind sendiri + Lucide).
-- Nama key localStorage dan skema file metadata final.
-- Tool audit Lighthouse di CI (jika diotomatiskan).
-- Sumber dan daftar final 30–50 Klip Suara.
+Catatan minor yang tersisa:
+- Belum diuji di perangkat fisik iOS Safari / Android Chrome; E2E memakai emulasi Playwright (Chromium, Firefox, WebKit).
+- Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
+- `auto_install: false` adalah setelan dashboard Cloudflare, tidak bisa diverifikasi dari repo.
 
 ## 15. Referensi Keputusan
 
