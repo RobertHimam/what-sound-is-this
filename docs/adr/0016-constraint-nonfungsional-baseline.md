@@ -13,3 +13,8 @@ MVP memakai baseline sehat: target browser modern (2 versi terakhir Chrome, Safa
 - CI (`ci.yml`) menjalankan typecheck, lint, unit test, E2E 3 browser, build, dan verifikasi output build.
 - Lighthouse mobile production: 100/100/100/100 untuk Beranda & Tantangan; Hasil diukur via user flow. Kategori `agentic-browsing` tidak diminta.
 - QA manual di perangkat fisik iOS Safari / Android Chrome belum dilakukan (hanya emulasi Playwright).
+
+## Revisi (pasca-M6, Efek Suara)
+
+- Implementasi Efek Suara (commit `a376c64`) menambah cakupan test: unit test Bun Test 71 test di 8 file; E2E Playwright 19 test × 3 browser = 57 test (5 test SFX baru di `e2e/sfx.spec.ts`).
+- Verifikasi output build di CI kini juga mengecek 5 klip SFX yang dirujuk ada di `dist/client/audio/sfx`, masing-masing ≤ 15.360 byte, dengan jumlah berkas yang cocok.

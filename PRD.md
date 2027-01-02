@@ -244,3 +244,5 @@ Detail berikut bukan keputusan produk yang mendasar dan belum ditetapkan dalam w
 - Tool lint/format yang dipakai saat scaffolding.
 - Target numerik metrik keberhasilan produk (analytics MVP hanya menyediakan pageview dan Core Web Vitals).
 - Aksen perayaan Skor Terbaik baru di layar Hasil boleh memakai ulang aksen bonus Rentetan atau menambah aset kecil; nama berkas dan lokasi aset Efek Suara.
+
+**Catatan implementasi (Efek Suara, commit `a376c64`):** aksen perayaan Skor Terbaik baru memakai aset terpisah `public/audio/sfx/new-best.mp3`; kelima aset SFX ada di `public/audio/sfx/` (lihat [TECHSTACK §14](./TECHSTACK.md#14-detail-teknis-terverifikasi--catatan-tersisa)). Efek Suara Hasil diputar sekali per hasil secara sinkron di handler klik "Lihat Hasil" (sebelum navigasi ke `/hasil`) agar lolos kebijakan autoplay iOS Safari; effect di layar Hasil hanya safety net best-effort. Back/forward dengan objek hasil yang sama tidak memutar ulang. Status PRD tidak berubah.

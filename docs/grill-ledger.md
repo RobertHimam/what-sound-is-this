@@ -27,4 +27,4 @@
 | Q23 | Efek Suara saat reduced motion | Efek Suara tetap diputar saat `prefers-reduced-motion` aktif; hanya animasi yang dikurangi | ADR-0023 | terkunci (A) |
 | Q24 | Volume & durasi Efek Suara | Volume tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara, durasi singkat | ADR-0024 | terkunci (A) |
 
-**Status wawancara:** putaran awal selesai — seluruh topik inti terkunci (Q1–Q16); artefak: `PRD.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0001`–`0016`. Putaran lanjutan (Efek Suara umpan balik) selesai — Q17–Q24 terkunci; artefak diperbarui (`PRD.md`, `PLAN.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0017`–`0024`).
+**Status wawancara:** putaran awal selesai — seluruh topik inti terkunci (Q1–Q16); artefak: `PRD.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0001`–`0016`. Putaran lanjutan (Efek Suara umpan balik) selesai — Q17–Q24 terkunci; artefak diperbarui (`PRD.md`, `PLAN.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0017`–`0024`). Q17–Q24 sudah diimplementasikan di commit `a376c64` dan ter-deploy ke production; lihat [PLAN §10](../PLAN.md#10-lanjutan-pasca-m6--efek-suara-umpan-balik-q17q24).

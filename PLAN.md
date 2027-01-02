@@ -1,6 +1,6 @@
 # PLAN — Implementasi MVP What Sound Is This
 
-**Status:** SELESAI — M0–M6 dieksekusi; production live di `https://what-sound-is-this.pages.dev` (commit `4a59d07`). Lihat bagian 9 untuk catatan penutupan.
+**Status:** SELESAI — M0–M6 dieksekusi; production live di `https://what-sound-is-this.pages.dev` (M6 commit `4a59d07`; Efek Suara pasca-M6 commit `a376c64`). Lihat bagian 9 untuk catatan penutupan M6 dan bagian 10 untuk Efek Suara.
 **Basis:** [PRD.md](./PRD.md), [TECHSTACK.md](./TECHSTACK.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/), dan mockup [what sound is this.pen](https://pen.dev/d/6c036bbc-c603-4141-9a95-9ed504e220a5/what%20sound%20is%20this.pen)
 **Repo:** `/Users/roberthimam/Fullstack/what-sound-is-this`
 **Estimasi indikatif:** 4–6 hari kerja sampai live di Cloudflare Pages
@@ -13,7 +13,7 @@ Game web statis yang bisa dimainkan dari link: layar awal → Tantangan 10 Ronde
 
 - [x] Semua FR-01–FR-11 di PRD berjalan dan terverifikasi.
 - [x] Alur Tantangan penuh lulus smoke test Playwright (viewport mobile 390×844).
-- [x] Unit test Skor, Rentetan, pemilihan Ronde, Pengecoh, storage, dan validasi konten lulus (58 test, 7 file).
+- [x] Unit test Skor, Rentetan, pemilihan Ronde, Pengecoh, storage, validasi konten, dan Efek Suara lulus (71 test, 8 file).
 - [x] Mockup 12 frame terimplementasi; state benar/salah/English sesuai keputusan. *(Implementasi UI commit `840d733`; Nanami review UI/UX terhadap 12 frame mockup pen.dev dan memberi verdict final APPROVE di M4, termasuk state benar/salah dan English; axe 0 violations.)*
 - [x] Animasi UI playful terimplementasi di Beranda, Tantangan, dan Hasil; mode `prefers-reduced-motion` berfungsi (diverifikasi E2E).
 - [x] 30–50 Klip Suara asli berlisensi bebas, metadata lengkap, audio ≤ ~150 KB/klip (40 klip, 10 per Kategori; dicek di CI).
@@ -222,28 +222,43 @@ Setelah PLAN disetujui, saya mulai M0 dan melaporkan hasil tiap milestone sebelu
 
 **Font:** di-self-host di `public/fonts/` (`baloo-2-latin-var.woff2`, `nunito-latin-var.woff2`, lisensi OFL), bukan Google Fonts; `font-display: optional`; preload di `src/routes/__root.tsx`. CLS 0.
 
-**Test & CI:** Playwright projects kini benar-benar Chromium, Firefox, WebKit (`browserName` eksplisit); 14 test E2E × 3 browser = 42 test lulus. `.github/workflows/ci.yml`: Bun 1.4.4, frozen lockfile, typecheck, lint, unit test (58 test), Playwright 3 browser + PulseAudio null sink untuk audio Firefox headless, build, verifikasi output build. Lighthouse mobile 100/100/100/100 untuk Beranda & Tantangan; Hasil via user flow.
+**Test & CI:** Playwright projects kini benar-benar Chromium, Firefox, WebKit (`browserName` eksplisit); 14 test E2E × 3 browser = 42 test lulus. `.github/workflows/ci.yml`: Bun 1.4.4, frozen lockfile, typecheck, lint, unit test (58 test), Playwright 3 browser + PulseAudio null sink untuk audio Firefox headless, build, verifikasi output build. Lighthouse mobile 100/100/100/100 untuk Beranda & Tantangan; Hasil via user flow. *(Snapshot M6; setelah Efek Suara pasca-M6: 71 unit test / 8 file dan 19 test E2E × 3 browser = 57 — lihat bagian 10.)*
 
 **PWA-lite:** `public/manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `robots.txt`. Verifikasi production: `/`, `/tantangan`, `/hasil` refresh 200 (`/hasil` tanpa sesi di-redirect SPA ke `/`), audio 200, beacon jalan, 0 cookie, tanpa error.
 
 **Catatan minor yang tersisa:**
-- Belum diuji di perangkat fisik iOS Safari / Android Chrome (hanya emulasi Playwright).
+- Belum diuji di perangkat fisik iOS Safari / Android Chrome (hanya emulasi Playwright). Catatan pasca-M6 untuk Efek Suara: SFX Hasil sudah dipindah sinkron ke gestur klik "Lihat Hasil" sebagai mitigasi autoplay iOS, tetapi QA perangkat fisik tetap belum dilakukan.
+- Efek Suara umpan balik (Q17–Q24) diimplementasikan setelah M6 — lihat bagian 10.
 - Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
 - `auto_install: false` adalah setelan dashboard Cloudflare, tidak dapat diverifikasi dari repo.
 
 ## 10. Lanjutan Pasca-M6 — Efek Suara Umpan Balik (Q17–Q24)
 
-Hasil wawancara grill-with-docs lanjutan; belum diimplementasikan sampai pengguna menyetujui. Sumber keputusan: [GLOSSARY.md](./GLOSSARY.md), [docs/adr/0017](./docs/adr/0017-efek-suara-umpan-balik.md)–[0024](./docs/adr/0024-volume-dan-durasi-efek-suara.md), [PRD §7.3 & FR-12](./PRD.md).
+**Status:** SELESAI & TERVERIFIKASI — diimplementasikan di commit `a376c64` ("feat: add feedback sound effects for answers and results"), di-push ke `main`, dan ter-deploy ke production. Spesifikasi dikunci di commit `48c686c`. Sumber keputusan: [GLOSSARY.md](./GLOSSARY.md), [docs/adr/0017](./docs/adr/0017-efek-suara-umpan-balik.md)–[0024](./docs/adr/0024-volume-dan-durasi-efek-suara.md), [PRD §7.3, §8.3 & FR-12](./PRD.md), [TECHSTACK §7.1](./TECHSTACK.md).
 
-| Aspek | Keputusan |
-|-------|-----------|
-| Jenis | Efek Suara non-verbal pendek: bunyi ceria untuk benar, bunyi lembut menurun untuk salah; tanpa suara ucapan (ADR-0017) |
-| Aset & pemutaran | Berkas audio pendek dibundel di repo (dibuat sendiri, bebas lisensi, ≤ ~15 KB per bunyi), diputar lewat `HTMLAudioElement` seperti Klip Suara; tanpa sintesis Web Audio (ADR-0018) |
-| Pemicu di Tantangan | Benar → bunyi benar; bila bonus Rentetan (3/6/9) → ditambah aksen bonus singkat; salah → bunyi salah (ADR-0017, ADR-0019) |
-| Pemicu di Hasil | Setiap kali layar Hasil tampil → bunyi penutup; bila Skor Terbaik baru → aksen perayaan khusus; Beranda tanpa Efek Suara (ADR-0021, ADR-0022) |
-| Kontrol | Tanpa toggle bisu; ikut volume/senyap perangkat (ADR-0020) |
-| Reduced motion | Efek Suara tetap diputar; hanya animasi yang dikurangi (ADR-0023) |
-| Volume & durasi | Tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara, singkat (ADR-0024) |
-| Ketahanan | Kegagalan pemutaran diabaikan diam-diam; umpan balik visual tetap dan tidak terhambat (ADR-0024) |
+| Aspek | Keputusan | Implementasi terverifikasi |
+|-------|-----------|----------------------------|
+| Jenis | Efek Suara non-verbal pendek: bunyi ceria untuk benar, bunyi lembut menurun untuk salah; tanpa suara ucapan (ADR-0017) | 5 aset MP3 di `public/audio/sfx/` (`correct`, `wrong`, `bonus`, `result`, `new-best`) |
+| Aset & pemutaran | Berkas audio pendek dibundel di repo (dibuat sendiri, bebas lisensi, ≤ ~15 KB per bunyi), diputar lewat `HTMLAudioElement` seperti Klip Suara; tanpa sintesis Web Audio (ADR-0018) | Disintesis `scripts/generate-sfx.py` (Python stdlib + ffmpeg libmp3lame), lisensi CC0 1.0, README di `public/audio/sfx/README.md`; MP3 mono 44,1 kHz 64 kbps, 5.059/5.268/5.059/7.358/8.194 byte, durasi 0,55–0,95 dtk, total 30.938 byte; diputar `src/lib/sfx.ts` |
+| Pemicu di Tantangan | Benar → bunyi benar; bila bonus Rentetan (3/6/9) → ditambah aksen bonus singkat; salah → bunyi salah (ADR-0017, ADR-0019) | `sfxForAnswer` di `src/lib/sfx.ts`; dipanggil sinkron di handler klik jawaban `src/routes/tantangan.tsx`; preload saat mount |
+| Pemicu di Hasil | Setiap kali layar Hasil tampil → bunyi penutup; bila Skor Terbaik baru → aksen perayaan khusus; Beranda tanpa Efek Suara (ADR-0021, ADR-0022) | `sfxForResult` + `playResultSfx` idempoten per objek `GameResult` (WeakSet); diputar sinkron di handler klik "Lihat Hasil" sebelum `navigate`; effect di `src/routes/hasil.tsx` hanya safety net best-effort; back/forward dengan objek hasil sama tidak memutar ulang |
+| Kontrol | Tanpa toggle bisu; ikut volume/senyap perangkat (ADR-0020) | Tidak ada state/tombol bisu |
+| Reduced motion | Efek Suara tetap diputar; hanya animasi yang dikurangi (ADR-0023) | Logika SFX tidak bergantung pada `prefers-reduced-motion` |
+| Volume & durasi | Tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara, singkat (ADR-0024) | `SFX_VOLUME = 0.65` |
+| Ketahanan | Kegagalan pemutaran diabaikan diam-diam; umpan balik visual tetap dan tidak terhambat (ADR-0024) | `playSfx`/`preloadSfx` menangkap semua error; tidak memblokir UI |
 
-**Kriteria selesai yang disarankan:** bunyi benar, salah, aksen bonus Rentetan, bunyi penutup Hasil, dan aksen perayaan Skor Terbaik baru (boleh memakai ulang aksen bonus); tiap aset ≤ ~15 KB; unit/E2E untuk pemicu benar/salah/bonus/Hasil; verifikasi ukuran aset di CI; Lighthouse tetap 100; production ter-deploy dan terverifikasi.
+**Kriteria selesai:**
+
+- [x] Bunyi benar, salah, aksen bonus Rentetan, bunyi penutup Hasil, dan aksen perayaan Skor Terbaik baru tersedia (5 aset; aksen perayaan memakai aset `new-best`).
+- [x] Tiap aset ≤ ~15 KB (terbesar 8.194 byte; batas CI ≤ 15.360 byte).
+- [x] Unit test untuk pemetaan & idempotensi SFX (`src/lib/sfx.test.ts`); E2E untuk pemicu benar/salah/bonus/Hasil (`e2e/sfx.spec.ts`, 5 test × 3 browser).
+- [x] Verifikasi ukuran & keberadaan aset SFX di CI (`.github/workflows/ci.yml`: 5 klip SFX dirujuk ada di `dist/client/audio/sfx`, masing-masing ≤ 15.360 byte, jumlah cocok; cek 40 klip ≤ 150 KB tetap).
+- [x] Test: `bun run test` → 71 pass, 0 fail, 8 file (sebelumnya 58/7); E2E → 19 test × 3 browser = 57 passed (sebelumnya 14 × 3 = 42); typecheck & lint lulus (38 file); build lulus (`dist/client/audio/sfx` berisi 5 mp3 + README, 40 klip tetap).
+- [x] Lighthouse mobile (build vite preview): Beranda 100/100/100/100, Tantangan 100/100/100/100; Hasil via user flow, tidak ada perubahan layout/UI.
+- [x] Review: Senku CHANGES REQUESTED (SFX Hasil di `useEffect` rawan diblokir iOS Safari) → diperbaiki menjadi sinkron di gestur klik + idempoten → Senku APPROVE.
+- [x] Production ter-deploy dari commit `a376c64`: build dengan `VITE_CF_BEACON_TOKEN=16823ed084d1408cbc79340707b022ad`, lalu `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --commit-dirty=true --force`. Production live `https://what-sound-is-this.pages.dev`; preview alias masih deployment sebelumnya (tidak di-deploy ulang).
+- [x] Uji asap production (Chromium mobile 390×844, RNG deterministik): Beranda tanpa request/play SFX; masuk Tantangan preload 5 aset; 10 jawaban salah → `wrong.mp3` tiap Ronde; 10 jawaban benar → `correct.mp3` (Ronde 1,2,4,5,7,8,10) dan `correct`+`bonus` (Ronde 3,6,9); layar Hasil skor 13 + Skor Terbaik baru → `result.mp3` + `new-best.mp3`, play tercatat saat path masih `/tantangan` (sinkron sebelum navigasi), volume 0.65, `currentTime` 0; toggle bahasa di Hasil tidak menambah play; beacon terpanggil (6 request); 0 cookie; tanpa console/page error. Aset SFX production 200 `audio/mpeg` ukuran sesuai; `/`, `/tantangan`, `/hasil` 200; beacon ada di HTML.
+
+**Catatan minor yang tersisa:**
+- Belum ada QA fisik iOS Safari/Android Chrome (hanya emulasi Playwright); SFX Hasil sudah dipindah ke gestur klik untuk mitigasi autoplay iOS.
+- Preview alias `https://preview.what-sound-is-this.pages.dev` masih menunjuk deployment sebelum `a376c64` (tidak di-deploy ulang).
