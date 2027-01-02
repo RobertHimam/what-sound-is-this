@@ -1,6 +1,6 @@
 # PLAN — Implementasi MVP What Sound Is This
 
-**Status:** SELESAI — M0–M6 dieksekusi; production live di `https://what-sound-is-this.pages.dev` (M6 commit `4a59d07`; Efek Suara pasca-M6 commit `a376c64`). Lihat bagian 9 untuk catatan penutupan M6 dan bagian 10 untuk Efek Suara.
+**Status:** SELESAI — M0–M6 dieksekusi; production live di `https://what-sound-is-this.pages.dev` (M6 commit `4a59d07`; Efek Suara pasca-M6 commit `a376c64`). Lihat bagian 9 untuk catatan penutupan M6, bagian 10 untuk Efek Suara, dan bagian 11 untuk spesifikasi Level Klip Suara (Q25–Q33, terkunci tetapi belum diimplementasikan).
 **Basis:** [PRD.md](./PRD.md), [TECHSTACK.md](./TECHSTACK.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/), dan mockup [what sound is this.pen](https://pen.dev/d/6c036bbc-c603-4141-9a95-9ed504e220a5/what%20sound%20is%20this.pen)
 **Repo:** `/Users/roberthimam/Fullstack/what-sound-is-this`
 **Estimasi indikatif:** 4–6 hari kerja sampai live di Cloudflare Pages
@@ -262,3 +262,31 @@ Setelah PLAN disetujui, saya mulai M0 dan melaporkan hasil tiap milestone sebelu
 **Catatan minor yang tersisa:**
 - Belum ada QA fisik iOS Safari/Android Chrome (hanya emulasi Playwright); SFX Hasil sudah dipindah ke gestur klik untuk mitigasi autoplay iOS.
 - Preview alias `https://preview.what-sound-is-this.pages.dev` masih menunjuk deployment sebelum `a376c64` (tidak di-deploy ulang).
+
+## 11. Lanjutan — Level Klip Suara (Q25–Q33)
+
+**Status:** SPESIFIKASI TERKUNCI — **belum diimplementasikan**. Keputusan produk dikunci di [GLOSSARY.md](./GLOSSARY.md) dan [ADR-0025](./docs/adr/0025-level-klip-suara-dikurasi-manual.md)–[ADR-0033](./docs/adr/0033-label-level-dua-bahasa.md); dokumen ([PRD](./PRD.md), [TECHSTACK](./TECHSTACK.md)) sudah diperbarui. Kode, data klip, test, dan CI belum diubah; production masih perilaku tanpa Level (40 klip, satu Skor Terbaik global).
+
+| Aspek | Keputusan | Target implementasi |
+|-------|-----------|---------------------|
+| Dasar Level | Kurasi manual per klip: Mudah / Sedang / Sulit berdasarkan seberapa instan sumber suara dikenali (ADR-0025) | Field `level: 'mudah' \| 'sedang' \| 'sulit'` di setiap `Clip`; validasi menolak nilai kosong/tak dikenal |
+| Bentuk Tantangan | Pemain memilih Level di Beranda; satu Tantangan tetap 10 Ronde, semua klip diambil acak tanpa duplikat dari Level terpilih saja (ADR-0026) | `createChallenge` menerima `level`; pilihan Ronde lintas Kategori di dalam Level itu |
+| Pengecoh | Harus satu Kategori dan satu Level dengan jawaban benar (ADR-0027) | Pemilihan Pengecoh memfilter `categoryId` + `level`; validasi ≥ 4 label unik per Kategori × Level per locale dan ≥ 10 klip per Level |
+| Skor Terbaik | Tiga rekor terpisah per Level; Skor maks 13 di semua Level; rekor lama dimigrasikan ke Mudah (ADR-0028) | `BestScore` per Level di localStorage; `GameResult` membawa `level` + `previousBest`/`bestScore` level itu; baca `wsit.bestScore` lama → `mudah` |
+| Koleksi | 72 klip: 24 per Level, 6 per Kategori × Level; 40 klip lama diberi Level + 32 klip baru (8 per Kategori); ≤ ~150 KB per klip (ADR-0029) | Metadata 40 klip lama diberi `level`; kurasi 32 klip baru; CI cek 72 file `.mp3` ≤ 150 KB |
+| Sumber klip baru | Wikimedia Commons, CC0/public domain, kurasi manual; `source` + `license` per klip; MP3 mono ~64 kbps (ADR-0030) | Unduh, konversi, catat sumber/lisensi, review kualitas |
+| Pemilih Level | Tiga tombol Mudah · Sedang · Sulit di Beranda, bawaan Mudah, pilihan diingat di perangkat; Beranda menampilkan Skor Terbaik Level terpilih; satu tombol "Mulai" (ADR-0031) | State Level di aplikasi + localStorage preferensi Level; Skor Terbaik Beranda mengikuti Level terpilih |
+| Layar Hasil | Chip Level di dekat Skor; "Main Tantangan Baru" langsung memulai Tantangan di Level yang sama; ganti Level lewat "Kembali ke Beranda" (ADR-0032) | `GameResult.level` dipakai untuk label dan tantangan berikutnya |
+| Label Level | Teks polos dua bahasa: Mudah/Sedang/Sulit — Easy/Medium/Hard; tanpa ikon/warna khusus; nilai internal `mudah`/`sedang`/`sulit` (ADR-0033) | Kamus `i18n.ts` + label Level di pemilih, chip Hasil, dan pesan validasi |
+
+**Kriteria selesai (rencana):**
+
+- [ ] Semua 72 Klip Suara ber-Level (24 per Level, 6 per Kategori × Level), lolos validasi katalog, masing-masing ≤ ~150 KB, metadata `source`/`license` lengkap.
+- [ ] Pemilih Level di Beranda (bawaan Mudah, pilihan diingat, label ID/EN) dan Skor Terbaik Level terpilih tampil.
+- [ ] Tantangan memakai satu Level penuh; Pengecoh selalu dari Kategori × Level yang sama; Skor, Rentetan, bonus, dan 10 Ronde tidak berubah.
+- [ ] Rekor per Level tersimpan terpisah; rekor lama `wsit.bestScore` termigrasikan ke Mudah; "Skor Terbaik baru" hanya dibandingkan dengan rekor Level yang dimainkan.
+- [ ] Layar Hasil menampilkan chip Level; "Main Tantangan Baru" mempertahankan Level.
+- [ ] Unit test baru (pemilihan per Level, Pengecoh Kategori × Level, validasi katalog, storage/migrasi, preferensi Level, label bilingual) dan E2E baru (pemilih Level, Tantangan per Level, rekor terpisah, chip Hasil, Main Tantangan Baru) lulus di 3 browser; CI hijau; Lighthouse mobile tetap ≥ 90.
+- [ ] Review kode (Senku), UI/UX (Nanami), dan dokumentasi final (Shiroe) setelah implementasi; deploy production + uji asap.
+
+**Di luar lingkup bagian ini:** mode pilih Kategori, Level yang mengubah panjang Tantangan atau Skor, tabel semua rekor di Beranda, dan data pemain/backend.

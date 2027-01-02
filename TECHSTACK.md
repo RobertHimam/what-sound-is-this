@@ -1,6 +1,6 @@
 # TECHSTACK — What Sound Is This
 
-**Status:** Final (M0–M6 selesai; Efek Suara pasca-M6 commit `a376c64`) — awalnya draft terkunci dari wawancara grill-with-docs (Q1–Q16), detail teknis di bagian 9–14 diperbarui sesuai implementasi terverifikasi
+**Status:** Final (M0–M6 selesai; Efek Suara pasca-M6 commit `a376c64`; Level Klip Suara Q25–Q33 spesifikasi terkunci, belum diimplementasikan) — awalnya draft terkunci dari wawancara grill-with-docs (Q1–Q16), detail teknis di bagian 9–14 diperbarui sesuai implementasi terverifikasi
 **Dokumen terkait:** [PRD.md](./PRD.md), [GLOSSARY.md](./GLOSSARY.md), [docs/adr/](./docs/adr/)
 **Cakupan:** MVP web app statis tanpa backend
 
@@ -15,7 +15,7 @@
 | Styling | **Tailwind CSS** | Styling util-first untuk UI mobile-first playful & colorful ([ADR-0014](./docs/adr/0014-visual-playful-colorful.md)) |
 | Hosting | **Cloudflare Pages** | Aset statis di CDN; SPA fallback otomatis ke `/index.html` ([ADR-0010](./docs/adr/0010-hosting-cloudflare-pages.md)) |
 | Analytics | **Cloudflare Web Analytics** | Pageview agregat tanpa cookie; beacon hanya disuntik saat build dengan `VITE_CF_BEACON_TOKEN` ([ADR-0015](./docs/adr/0015-analytics-cloudflare-tanpa-cookie.md)) |
-| Penyimpanan | **localStorage** | Hanya Skor Terbaik dan preferensi bahasa; tanpa database ([ADR-0008](./docs/adr/0008-tanpa-akun-skor-terbaik-lokal.md), [ADR-0011](./docs/adr/0011-ui-bilingual-id-en.md)) |
+| Penyimpanan | **localStorage** | Hanya Skor Terbaik per Level, preferensi bahasa, dan preferensi Level; tanpa database ([ADR-0008](./docs/adr/0008-tanpa-akun-skor-terbaik-lokal.md), [ADR-0011](./docs/adr/0011-ui-bilingual-id-en.md), [ADR-0028](./docs/adr/0028-skor-terbaik-per-level.md), [ADR-0031](./docs/adr/0031-pemilih-level-tiga-tombol-di-beranda.md)) |
 | Test | **Bun Test** + **Playwright** | 71 unit test (8 file); 19 test E2E × 3 browser (Chromium, Firefox, WebKit) = 57 test ([ADR-0016](./docs/adr/0016-constraint-nonfungsional-baseline.md)) |
 | CI | **GitHub Actions** | Bun 1.4.4, frozen lockfile: typecheck, lint, unit test, E2E 3 browser, build, verifikasi output build |
 
@@ -29,7 +29,7 @@ Browser (mobile-first)
        ├─ UI React (TanStack Start/Router mode SPA) + Tailwind CSS
        ├─ Modul data Klip Suara + file audio (aset build statis)
        ├─ Logika permainan di klien (pemilihan Ronde, Skor, Rentetan)
-       ├─ localStorage: Skor Terbaik + preferensi bahasa
+       ├─ localStorage: Skor Terbaik per Level + preferensi bahasa + preferensi Level
        └─ Cloudflare Web Analytics beacon (tanpa cookie)
 ```
 
@@ -71,6 +71,7 @@ export default defineConfig({
 
 ```ts
 export type Locale = 'id' | 'en'
+export type Level = 'mudah' | 'sedang' | 'sulit'
 
 export interface Category {
   id: string
@@ -80,6 +81,7 @@ export interface Category {
 export interface Clip {
   id: string
   categoryId: string
+  level: Level              // ditetapkan manual saat kurasi (ADR-0025)
   answer: Record<Locale, string>
   audioFile: string        // path aset di folder public/audio
   source: string
@@ -92,11 +94,12 @@ export interface Round {
 }
 ```
 
-- **Aturan konten** (dari [ADR-0005](./docs/adr/0005-klip-suara-kurasi-manual.md), [ADR-0004](./docs/adr/0004-tebakan-pilihan-ganda.md), [ADR-0013](./docs/adr/0013-tantangan-acak-campur-semua-kategori.md)):
-  - 30–50 `Clip`, 4 `Category` (hewan, alat, alam, kendaraan).
-  - Setiap Kategori minimal punya 4 jawaban berbeda agar 3 Pengecoh selalu tersedia.
-  - Setiap Tantangan: 10 `Clip` berbeda, dipilih acak lintas Kategori; urutan diacak.
-  - Pengecoh diambil acak dari jawaban lain di `categoryId` yang sama, dalam bahasa aktif.
+- **Aturan konten** (dari [ADR-0005](./docs/adr/0005-klip-suara-kurasi-manual.md), [ADR-0004](./docs/adr/0004-tebakan-pilihan-ganda.md), [ADR-0013](./docs/adr/0013-tantangan-acak-campur-semua-kategori.md), [ADR-0025](./docs/adr/0025-level-klip-suara-dikurasi-manual.md)–[ADR-0027](./docs/adr/0027-pengecoh-kategori-dan-level-sama.md), [ADR-0029](./docs/adr/0029-koleksi-72-klip-tiga-level.md)):
+  - Target kurasi **72 `Clip`**: 4 `Category` (hewan, alat, alam, kendaraan) × 3 `Level` (mudah, sedang, sulit) × 6 klip; 40 klip lama diberi `level`, 32 klip baru ditambahkan (8 per Kategori).
+  - Validasi katalog: setiap Level minimal 10 klip berbeda; setiap kombinasi Kategori × Level minimal 4 label jawaban unik per locale (`id` dan `en`); `level` wajib salah satu dari `mudah`/`sedang`/`sulit`; keempat Kategori hadir di setiap Level.
+  - Setiap Tantangan: 10 `Clip` berbeda, dipilih acak dari seluruh Kategori **di dalam Level terpilih**; urutan diacak.
+  - Pengecoh diambil acak dari jawaban lain di `categoryId` **dan** `level` yang sama, dalam bahasa aktif.
+  - Angka 72 adalah target kurasi, bukan angka yang dikunci validasi.
 - **File audio** disimpan di folder publik (mis. `public/audio/<id>.mp3`), terkompresi sekitar ≤ 150 KB per klip.
 - Tidak ada unggahan pengguna, API katalog, atau database.
 
@@ -104,12 +107,13 @@ export interface Round {
 
 | Data | Lokasi | Aturan |
 |------|--------|--------|
-| Tantangan berjalan (`rounds`, `score`, `streak`, `currentRoundIndex`) | State React di memori | Hilang saat halaman ditutup; tidak dikirim ke mana pun |
-| Skor Terbaik | `localStorage` | Integer 0–13; diperbarui hanya jika Skor akhir lebih tinggi |
+| Tantangan berjalan (`level`, `rounds`, `score`, `streak`, `currentRoundIndex`) | State React di memori | Hilang saat halaman ditutup; tidak dikirim ke mana pun |
+| Skor Terbaik per Level | `localStorage` | Integer 0–13 untuk masing-masing Level; diperbarui hanya jika Skor akhir lebih tinggi dari rekor Level itu |
 | Preferensi bahasa | `localStorage` | `'id'` (default) atau `'en'`; dibaca saat aplikasi dimuat |
+| Preferensi Level | `localStorage` | `'mudah'` (default) / `'sedang'` / `'sulit'`; nilai tidak dikenal/kosong jatuh ke `mudah` |
 
-- Nama key penyimpanan: `wsit.bestScore` dan `wsit.locale` (`src/lib/storage.ts`).
-- Bungkus akses `localStorage` dengan try/catch agar aplikasi tetap berjalan bila storage diblokir browser.
+- Nama key penyimpanan: `wsit.bestScore` (rekor era tanpa Level, dimigrasikan menjadi rekor **Mudah**), `wsit.locale`, key rekor per Level dan key preferensi Level ditentukan saat implementasi mengikuti pola `wsit.*` (lihat [PLAN §11](./PLAN.md)).
+- Bungkus akses `localStorage` dengan try/catch agar aplikasi tetap berjalan bila storage diblokir browser; pembacaan nilai tak dikenal/korup selalu jatuh ke default yang aman (rekor tidak ada, locale `id`, level `mudah`).
 
 ## 6. Logika Permainan (Modul Murni)
 
@@ -117,9 +121,9 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 
 | Modul | Tanggung jawab |
 |-------|----------------|
-| `challenge.ts` | Memilih 10 `Clip` unik secara acak, mengacak urutan, membentuk 4 opsi per Ronde |
+| `challenge.ts` | Memilih 10 `Clip` unik secara acak dari satu Level, mengacak urutan, membentuk 4 opsi per Ronde dengan Pengecoh dari Kategori dan Level yang sama |
 | `scoring.ts` | Menambah poin +1 saat benar, +1 bonus saat Rentetan mencapai 3, reset Rentetan saat salah, Skor maks 13 |
-| `storage.ts` | Baca/tulis Skor Terbaik dan locale dengan aman |
+| `storage.ts` | Baca/tulis Skor Terbaik per Level (plus migrasi `wsit.bestScore` → Mudah), preferensi Level, dan locale dengan aman |
 | `i18n.ts` | Kamus string UI `id`/`en` terpusat untuk semua teks dan label |
 
 ## 7. Audio
@@ -142,7 +146,8 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 - **Tailwind CSS** dengan token warna cerah, sudut membulat, tipografi rounded, dan kartu besar; ikon/emoji bertema suara.
 - Mobile-first: target sentuh nyaman, tata letak satu kolom di HP.
 - Animasi ringan saat benar/salah; hormati `prefers-reduced-motion`.
-- **Bilingual ID/EN**: seluruh copy lewat kamus terpusat, default `id`, toggle bahasa di UI; label Kategori dan opsi jawaban memakai `Record<Locale, string>`.
+- **Bilingual ID/EN**: seluruh copy lewat kamus terpusat, default `id`, toggle bahasa di UI; label Kategori, Level (Mudah/Sedang/Sulit — Easy/Medium/Hard), dan opsi jawaban memakai `Record<Locale, string>` / peta label terpusat. ([ADR-0011](./docs/adr/0011-ui-bilingual-id-en.md), [ADR-0033](./docs/adr/0033-label-level-dua-bahasa.md))
+- Pemilih Level Beranda: tiga tombol teks polos (Mudah · Sedang · Sulit) memakai gaya tombol terpilih yang sudah ada, tanpa ikon/warna khusus per Level; chip Level di layar Hasil memakai gaya chip yang ada. ([ADR-0031](./docs/adr/0031-pemilih-level-tiga-tombol-di-beranda.md), [ADR-0032](./docs/adr/0032-level-di-layar-hasil-dan-main-tantangan-baru.md))
 - Kontras teks, fokus keyboard, dan atribut ARIA pada tombol audio serta grup opsi jawaban.
 
 ## 9. Hosting & Deployment (Cloudflare Pages)
@@ -181,6 +186,7 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 - Perhitungan Skor: benar +1, bonus pada Rentetan 3/6/9, reset saat salah, Skor maksimum 13.
 - Pemilihan Tantangan: 10 Klip unik, tidak ada duplikat, 4 opsi per Ronde, 3 Pengecoh dari Kategori dan bahasa yang sama.
 - Penyimpanan lokal: Skor Terbaik hanya naik, locale default `id` dan persist.
+- Setelah Level diimplementasikan (PLAN §11), unit test ditambah: pemilihan 10 klip satu Level tanpa duplikat, Pengecoh selalu Kategori × Level sama, validasi katalog per Level / per Kategori × Level, storage rekor per Level + migrasi ke Mudah, persistensi preferensi Level, label Level dua bahasa.
 
 ### E2E — Playwright (`bun run test:e2e`)
 
@@ -243,7 +249,7 @@ what-sound-is-this/
 │  └─ adr/
 ├─ e2e/                      # smoke.spec.ts, features.spec.ts, sfx.spec.ts, fixtures, helpers
 ├─ public/
-│  ├─ audio/                 # 40 Klip Suara (≤ 150 KB) + sfx/ 5 Efek Suara pendek (≤ 15 KB per bunyi, CC0 1.0)
+│  ├─ audio/                 # 40 Klip Suara saat ini (≤ 150 KB; target 72 setelah Level) + sfx/ 5 Efek Suara pendek (≤ 15 KB per bunyi, CC0 1.0)
 │  ├─ fonts/                 # font variable + lisensi OFL
 │  ├─ icon-192.png, icon-512.png
 │  ├─ manifest.webmanifest
@@ -279,11 +285,21 @@ Terverifikasi (Efek Suara, commit `a376c64`):
 - Deploy production dari commit `a376c64` (build dengan `VITE_CF_BEACON_TOKEN`, `wrangler pages deploy dist/client --project-name what-sound-is-this --branch main --commit-dirty=true --force`): production live `https://what-sound-is-this.pages.dev`; preview alias masih deployment sebelumnya.
 - Uji asap production (Chromium mobile 390×844, RNG deterministik): Beranda tanpa request/play SFX; Tantangan preload 5 aset; 10 jawaban salah → `wrong.mp3` tiap Ronde; 10 jawaban benar → `correct.mp3` (Ronde 1,2,4,5,7,8,10) dan `correct`+`bonus` (Ronde 3,6,9); Hasil skor 13 + Skor Terbaik baru → `result.mp3` + `new-best.mp3`, play tercatat saat path masih `/tantangan`, volume 0.65, `currentTime` 0; toggle bahasa di Hasil tidak menambah play; beacon terpanggil (6 request); 0 cookie; tanpa console/page error. Aset SFX production 200 `audio/mpeg` ukuran sesuai; `/`, `/tantangan`, `/hasil` 200; beacon ada di HTML.
 
+Spesifikasi terkunci (Level Klip Suara, Q25–Q33 — **belum diimplementasikan**):
+- Sumber keputusan: [ADR-0025](./docs/adr/0025-level-klip-suara-dikurasi-manual.md)–[ADR-0033](./docs/adr/0033-label-level-dua-bahasa.md), [PRD §6–§9, FR-13](./PRD.md), [PLAN §11](./PLAN.md).
+- Data: `Clip.level: 'mudah' | 'sedang' | 'sulit'`; target 72 klip (24 per Level, 6 per Kategori × Level); 40 klip lama diberi Level saat kurasi; 32 klip baru dari Wikimedia Commons CC0/public domain, `source` + `license` dicatat per klip.
+- Logika: `createChallenge(clips, level, rng)` memilih 10 klip unik dari Level itu lintas Kategori; Pengecoh dari `categoryId` + `level` yang sama; Skor, Rentetan, bonus, dan panjang Tantangan 10 Ronde tidak berubah.
+- Storage: rekor terpisah per Level; `wsit.bestScore` lama dimigrasikan menjadi rekor Mudah; preferensi Level (default `mudah`) diingat di perangkat.
+- UI: pemilih tiga tombol Level di Beranda (label dua bahasa), Beranda menampilkan Skor Terbaik Level terpilih, chip Level di layar Hasil, "Main Tantangan Baru" mempertahankan Level.
+- Rencana verifikasi: unit test (pemilihan per Level, Pengecoh Kategori × Level, validasi katalog, storage/migrasi, preferensi Level, label bilingual), E2E (pemilih Level, Tantangan per Level, rekor terpisah, chip Level, Main Tantangan Baru), CI cek 72 klip `.mp3` ≤ 150 KB, Lighthouse mobile tetap ≥ 90.
+- Catatan: angka test di §11 (71 unit / 8 file; 19 E2E × 3 = 57) adalah kondisi kode saat ini, sebelum perubahan Level.
+
 Catatan minor yang tersisa:
 - Belum diuji di perangkat fisik iOS Safari / Android Chrome; E2E memakai emulasi Playwright (Chromium, Firefox, WebKit). Untuk Efek Suara: SFX Hasil sudah dipindah sinkron ke gestur klik "Lihat Hasil" sebagai mitigasi autoplay iOS, tetapi QA perangkat fisik tetap belum dilakukan.
 - Preview alias `https://preview.what-sound-is-this.pages.dev` masih menunjuk deployment sebelum `a376c64`.
 - Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
 - `auto_install: false` adalah setelan dashboard Cloudflare, tidak bisa diverifikasi dari repo.
+- 40 Klip Suara saat ini belum ber-Level dan 32 klip baru belum dikurasi; seluruh perubahan Level (PLAN §11) masih berupa spesifikasi.
 
 ## 15. Referensi Keputusan
 
@@ -297,3 +313,4 @@ Catatan minor yang tersisa:
 - Visual: [ADR-0014](./docs/adr/0014-visual-playful-colorful.md)
 - Analytics & non-fungsional: [ADR-0015](./docs/adr/0015-analytics-cloudflare-tanpa-cookie.md), [ADR-0016](./docs/adr/0016-constraint-nonfungsional-baseline.md)
 - Efek Suara: [ADR-0017](./docs/adr/0017-efek-suara-umpan-balik.md)–[ADR-0024](./docs/adr/0024-volume-dan-durasi-efek-suara.md)
+- Level Klip Suara: [ADR-0025](./docs/adr/0025-level-klip-suara-dikurasi-manual.md)–[ADR-0033](./docs/adr/0033-label-level-dua-bahasa.md)

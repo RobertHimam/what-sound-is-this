@@ -32,8 +32,16 @@ _Avoid_: Nilai, poin
 Pengelompokan Klip Suara berdasarkan jenis sumber suaranya (mis. hewan, alat, alam, kendaraan).
 _Avoid_: Genre, tema
 
+**Level**:
+Tingkat kesulitan sebuah Klip Suara yang ditetapkan manual saat kurasi — Mudah, Sedang, atau Sulit — berdasarkan seberapa instan sumber suaranya dikenali. Level melekat pada Klip Suara, bukan pada Tantangan. Label Inggris: Easy, Medium, Hard.
+_Avoid_: Kesulitan, difficulty, tier
+
+**Koleksi**:
+Seluruh Klip Suara yang dikurasi dan dibundel di repo, dipisah ke dalam Kategori dan Level. Saat ini targetnya 72 klip: 24 per Level, 6 per Kategori × Level.
+_Avoid_: Katalog, library, dataset, bank suara
+
 **Pengecoh**:
-Opsi jawaban salah di dalam Tebakan pilihan ganda yang dipilih dari Kategori yang sama dengan jawaban benar.
+Opsi jawaban salah di dalam Tebakan pilihan ganda yang dipilih dari Kategori dan Level yang sama dengan jawaban benar.
 _Avoid_: Distraktor, opsi salah
 
 **Rentetan**:
@@ -41,5 +49,9 @@ Jumlah Tebakan benar yang berurutan tanpa salah di dalam satu Tantangan; reset k
 _Avoid_: Streak, kombo, run
 
 **Skor Terbaik**:
-Skor tertinggi yang pernah dicapai pemain di perangkat tersebut, disimpan di browser dan ditampilkan di layar awal.
+Skor tertinggi yang pernah dicapai pemain untuk sebuah Level di perangkat tersebut, disimpan di browser dan ditampilkan di layar awal untuk Level yang sedang dipilih.
 _Avoid_: High score, rekor global
+
+**Preferensi Level**:
+Level terakhir yang dipilih pemain, disimpan di perangkat agar kunjungan berikutnya memakai Level yang sama (bawaan Mudah).
+_Avoid_: Mode, setelan kesulitan
