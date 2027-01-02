@@ -84,10 +84,20 @@ jobs:
           if [ "$status" -ne 0 ]; then
             echo "::error::Playwright E2E failed (exit ${status}). Key lines follow; full log is in the workflow log and the e2e.log artifact."
             sed -E 's/\x1b\[[0-9;]*[A-Za-z]//g' e2e.log > e2e-clean.log
+            # GitHub membatasi 10 anotasi per step: 1 anotasi ringkasan + maks 9 baris kunci.
+            # Urutan: detail error (maks 6) -> ringkasan/nomor kegagalan (maks 2) -> baris ✘ (maks 1).
+            detail_lines=$({ grep -E 'Error:|\bTimeout\b|timed out|browserType|Executable|browser has been closed|Target page|Locator:|Call log:|Received:|Expected:|Expected difference:|Received difference:' e2e-clean.log || true; grep -E 'at .*\.spec\.ts' e2e-clean.log || true; grep -E 'expect\(' e2e-clean.log || true; } | awk 'NF && !seen[$0]++' | head -n 6)
+            summary_lines=$(grep -E '^[[:space:]]+[0-9]+ (failed|flaky|passed)|^[[:space:]]+[0-9]+\) ' e2e-clean.log | awk 'NF && !seen[$0]++' | head -n 2 || true)
+            cross_lines=$(grep -E '✘' e2e-clean.log | awk 'NF && !seen[$0]++' | head -n 1 || true)
+            if [ -z "$detail_lines" ] && [ -z "$summary_lines" ] && [ -z "$cross_lines" ]; then
+              # Kegagalan lain tanpa pola Playwright (mis. build/server error): pakai ekor log.
+              detail_lines=$(grep -v '^[[:space:]]*$' e2e-clean.log | tail -n 6 || true)
+            fi
             {
-              grep -E '✘|^[[:space:]]+[0-9]+ (failed|flaky|passed)|^[[:space:]]+[0-9]+\) ' e2e-clean.log || true
-              grep -E 'Error:|expect\(|Timeout|timed out|browserType|Executable|browser has been closed|Target page|Received:|Expected:|Locator:|Call log:|at .*\.spec\.ts' e2e-clean.log || true
-            } | awk 'NF && !seen[$0]++' | head -n 30 | while IFS= read -r line; do
+              printf '%s\n' "$detail_lines"
+              printf '%s\n' "$summary_lines"
+              printf '%s\n' "$cross_lines"
+            } | awk 'NF && !seen[$0]++' | head -n 9 | while IFS= read -r line; do
               line="${line//'%'/'%25'}"
               line="${line//$'\r'/'%0D'}"
               echo "::error::${line}"

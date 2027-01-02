@@ -21,6 +21,16 @@ async function expectSfxAfter(
 		.toEqual(expected);
 }
 
+/**
+ * Volume Efek Suara harus tetap sedang (ADR-0024: 0,6–0,7). Rentang ini sengaja
+ * dipakai agar toleran terhadap kuantisasi volume browser, mis. WebKitGTK Linux
+ * membaca 0.65 sebagai 0.6500052809715271.
+ */
+function expectSfxVolume(volume: number | undefined): void {
+	expect(volume).toBeGreaterThanOrEqual(0.6);
+	expect(volume).toBeLessThanOrEqual(0.7);
+}
+
 test.describe("sound effects", () => {
 	test("home has no SFX; correct, wrong, bonus, and new-best results play mapped SFX", async ({
 		page,
@@ -108,11 +118,11 @@ test.describe("sound effects", () => {
 		await page.waitForTimeout(250);
 
 		// Bukti pemicu sinkron: play() Hasil terjadi saat masih di /tantangan,
-		// sebelum navigate() mengubah URL ke /hasil; volume 0.65; tidak dobel saat mount.
+		// sebelum navigate() mengubah URL ke /hasil; volume 0,6–0,7; tidak dobel saat mount.
 		let log = await getSfxPlayLog(page);
 		expect(log.length).toBe(14);
 		for (const entry of log) {
-			expect(entry.volume).toBeCloseTo(0.65, 5);
+			expectSfxVolume(entry.volume);
 		}
 		const resultEntries = () =>
 			getSfxPlayLog(page).then((entries) =>
@@ -129,7 +139,7 @@ test.describe("sound effects", () => {
 		).toEqual(["result.mp3", "new-best.mp3"]);
 		for (const entry of await resultEntries()) {
 			expect(entry.path).toBe("/tantangan");
-			expect(entry.volume).toBeCloseTo(0.65, 5);
+			expectSfxVolume(entry.volume);
 			expect(entry.currentTime).toBe(0);
 		}
 		expect(log.filter((entry) => entry.path === "/hasil")).toEqual([]);
@@ -225,14 +235,14 @@ test.describe("sound effects", () => {
 		).toBeVisible();
 		await expect(page.getByText(/Skor Terbaik baru/)).toHaveCount(0);
 
-		// Pemicu sinkron di klik "Lihat Hasil": path masih /tantangan, volume 0.65,
+		// Pemicu sinkron di klik "Lihat Hasil": path masih /tantangan, volume 0,6–0,7,
 		// tanpa aksen new-best dan tanpa duplikat saat Hasil mount.
 		let resultLog = (await getSfxPlayLog(page)).filter((entry) =>
 			entry.src.endsWith("/result.mp3"),
 		);
 		expect(resultLog.length).toBe(1);
 		expect(resultLog[0]?.path).toBe("/tantangan");
-		expect(resultLog[0]?.volume).toBeCloseTo(0.65, 5);
+		expectSfxVolume(resultLog[0]?.volume);
 		expect(resultLog[0]?.currentTime).toBe(0);
 		expect(
 			(await getSfxPlayLog(page)).filter((entry) =>
