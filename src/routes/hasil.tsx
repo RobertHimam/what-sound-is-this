@@ -13,6 +13,7 @@ import {
 import { Nav } from "../components/Nav";
 import { useCountUp, useReducedMotion } from "../lib/hooks";
 import { t } from "../lib/i18n";
+import { playResultSfx } from "../lib/sfx";
 import { hasGameResult, useGame } from "../state/game";
 
 export const Route = createFileRoute("/hasil")({
@@ -46,6 +47,15 @@ function Hasil() {
 	useEffect(() => {
 		if (initialResultRef.current) headingRef.current?.focus();
 	}, []);
+
+	// Efek Suara penutup sudah diputar sinkron dari klik "Lihat Hasil" di Tantangan.
+	// Effect ini safety net best-effort bila layar Hasil dirender dengan result yang
+	// belum pernah diputar; back/forward dengan objek result yang sama sengaja tidak
+	// memutar ulang (WeakSet), begitu juga toggle bahasa dan render ulang.
+	useEffect(() => {
+		if (!result) return;
+		playResultSfx(result);
+	}, [result]);
 
 	// Jangan alihkan saat "Main Tantangan Baru" sedang memulai sesi baru
 	// (result sudah null tetapi session sudah terisi).

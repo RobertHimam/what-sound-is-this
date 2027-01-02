@@ -19,6 +19,12 @@ import { clips } from "../data/clips";
 import { t } from "../lib/i18n";
 import { isLastRound } from "../lib/session";
 import { TOTAL_ROUNDS } from "../lib/scoring";
+import {
+	playResultSfx,
+	playSfxList,
+	preloadSfx,
+	sfxForAnswer,
+} from "../lib/sfx";
 import { useGame } from "../state/game";
 import type { Clip } from "../types/domain";
 
@@ -92,6 +98,11 @@ function Tantangan() {
 		}
 		hadOutcomeRef.current = answered;
 	}, [outcome]);
+
+	// Pra-muat Efek Suara saat masuk Tantangan; Beranda tidak memuat aset SFX.
+	useEffect(() => {
+		preloadSfx();
+	}, []);
 
 	// Muat + autoplay Klip Suara tiap Ronde baru; fallback tombol Putar bila ditolak.
 	useEffect(() => {
@@ -210,10 +221,12 @@ function Tantangan() {
 		event: MouseEvent<HTMLButtonElement>,
 	) => {
 		if (outcome) return;
-		if (!answer(optionClipId)) return;
+		const answerOutcome = answer(optionClipId);
+		if (!answerOutcome) return;
 		const rect = event.currentTarget.getBoundingClientRect();
 		audioRef.current?.pause();
-		if (optionClipId === round?.correctOptionId) {
+		playSfxList(sfxForAnswer(answerOutcome));
+		if (answerOutcome.isCorrect) {
 			setConfetti((prev) => ({
 				trigger: (prev?.trigger ?? 0) + 1,
 				origin: {
@@ -225,7 +238,10 @@ function Tantangan() {
 	};
 
 	const handleNext = () => {
-		if (nextRound()) {
+		const finished = nextRound();
+		if (finished) {
+			// Sinkron di gestur klik "Lihat Hasil" agar diizinkan kebijakan autoplay.
+			playResultSfx(finished);
 			navigate({ to: "/hasil" });
 		}
 	};

@@ -54,6 +54,7 @@ export const COPY = {
 		toResults: "Lihat Hasil",
 		resultsTitle: "Tantangan selesai!",
 		playAgain: "Main Tantangan Baru",
+		backHome: "Kembali ke Beranda",
 		playAudio: "Putar Klip Suara",
 		pauseAudio: "Jeda Klip Suara",
 		replayAudio: "Putar ulang Klip Suara",
@@ -79,6 +80,7 @@ export const COPY = {
 		toResults: "See Results",
 		resultsTitle: "Challenge complete!",
 		playAgain: "Play a New Challenge",
+		backHome: "Back to Home",
 		playAudio: "Play Sound Clip",
 		pauseAudio: "Pause Sound Clip",
 		replayAudio: "Replay Sound Clip",
@@ -103,16 +105,60 @@ export async function useDeterministicRng(page: Page): Promise<void> {
 	});
 }
 
-/** Catat panggilan HTMLMediaElement.play() untuk verifikasi audio. */
+export interface AudioPlayLogEntry {
+	src: string;
+	/** location.pathname saat play() dipanggil (sebelum navigasi berikutnya). */
+	path: string;
+	volume: number;
+	currentTime: number;
+	userActivation?: boolean;
+}
+
+/** Catat panggilan HTMLMediaElement.play() beserta konteksnya untuk verifikasi audio. */
 export async function installAudioSpy(page: Page): Promise<void> {
 	await page.addInitScript(() => {
-		const w = window as unknown as { __wsitPlayCalls?: string[] };
+		type LogEntry = {
+			src: string;
+			path: string;
+			volume: number;
+			currentTime: number;
+			userActivation?: boolean;
+		};
+		const w = window as unknown as {
+			__wsitPlayCalls?: string[];
+			__wsitPlayLog?: LogEntry[];
+		};
 		w.__wsitPlayCalls = [];
+		w.__wsitPlayLog = [];
 		const originalPlay = HTMLMediaElement.prototype.play;
 		HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
 			w.__wsitPlayCalls?.push(this.src);
+			const activation = (
+				navigator as Navigator & {
+					userActivation?: { isActive?: boolean };
+				}
+			).userActivation;
+			w.__wsitPlayLog?.push({
+				src: this.src,
+				path: window.location.pathname,
+				volume: this.volume,
+				currentTime: this.currentTime,
+				...(activation ? { userActivation: activation.isActive } : {}),
+			});
 			return originalPlay.call(this);
 		};
+	});
+}
+
+export function getSfxPlayLog(page: Page): Promise<AudioPlayLogEntry[]> {
+	return page.evaluate(() => {
+		const log =
+			(
+				window as unknown as {
+					__wsitPlayLog?: AudioPlayLogEntry[];
+				}
+			).__wsitPlayLog ?? [];
+		return log.filter((entry) => entry.src.includes("/audio/sfx/"));
 	});
 }
 
@@ -121,6 +167,15 @@ export function getPlayCalls(page: Page): Promise<string[]> {
 		() =>
 			(window as unknown as { __wsitPlayCalls?: string[] }).__wsitPlayCalls ?? [],
 	);
+}
+
+/** Panggilan play() khusus Efek Suara, dinormalkan ke nama berkas (mis. "correct.mp3"). */
+export async function getSfxPlayCalls(page: Page): Promise<string[]> {
+	const calls = await getPlayCalls(page);
+	const marker = "/audio/sfx/";
+	return calls
+		.filter((url) => url.includes(marker))
+		.map((url) => url.slice(url.indexOf(marker) + marker.length));
 }
 
 export function optionGroup(page: Page, locale: Locale) {

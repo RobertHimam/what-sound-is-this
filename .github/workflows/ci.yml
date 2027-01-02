@@ -115,6 +115,24 @@ jobs:
           oversized=$(find dist/client/audio -maxdepth 1 -type f -name '*.mp3' -size +150k | wc -l | tr -d ' ')
           echo "Audio clips over 150 KB: $oversized"
           test "$oversized" -eq 0
+          # Efek Suara: semua berkas yang dirujuk src/lib/sfx.ts ada di build, masing-masing <= 15360 byte.
+          sfx_dir=dist/client/audio/sfx
+          test -d "$sfx_dir"
+          sfx_refs=$(grep -oE '/audio/sfx/[a-z0-9-]+\.mp3' src/lib/sfx.ts | sort -u)
+          echo "Referenced SFX: ${sfx_refs//$'\n'/ }"
+          sfx_ref_count=$(printf '%s\n' "$sfx_refs" | grep -c '\.mp3$')
+          echo "Referenced SFX count: $sfx_ref_count"
+          test "$sfx_ref_count" -eq 5
+          while IFS= read -r ref; do
+            file="dist/client${ref}"
+            test -f "$file"
+            size=$(wc -c < "$file" | tr -d ' ')
+            echo "SFX ${ref}: ${size} bytes"
+            test "$size" -le 15360
+          done <<< "$sfx_refs"
+          sfx_count=$(find "$sfx_dir" -maxdepth 1 -type f -name '*.mp3' | wc -l | tr -d ' ')
+          echo "SFX files in dist/client/audio/sfx: $sfx_count"
+          test "$sfx_count" -eq "$sfx_ref_count"
           ls -la dist/client
 
       - name: Upload Playwright artifacts on failure

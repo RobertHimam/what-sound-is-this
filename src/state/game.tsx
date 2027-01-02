@@ -14,6 +14,7 @@ import { useDocumentHidden } from "../lib/hooks";
 import { t } from "../lib/i18n";
 import {
 	advanceOrFinish,
+	type AnswerOutcome,
 	type ChallengeSession,
 	createSession,
 	type RoundResult,
@@ -43,13 +44,14 @@ interface GameContextValue {
 	session: ChallengeSession | null;
 	result: GameResult | null;
 	startChallenge: () => void;
-	/** Terapkan tebakan; return true hanya bila tebakan diterima (bukan klik ganda). */
-	answer: (optionClipId: string) => boolean;
+	/** Terapkan tebakan; return hasilnya, atau null bila tebakan ditolak (bukan klik ganda). */
+	answer: (optionClipId: string) => AnswerOutcome | null;
 	/**
-	 * Maju ke Ronde berikutnya; return true bila Tantangan baru saja selesai.
+	 * Maju ke Ronde berikutnya; return GameResult (objek yang sama dengan state result)
+	 * bila Tantangan baru saja selesai, atau null bila belum selesai/ditolak.
 	 * Idempoten: panggilan ganda setelah selesai tidak mencatat ulang Skor Terbaik.
 	 */
-	nextRound: () => boolean;
+	nextRound: () => GameResult | null;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -106,26 +108,27 @@ export function GameProvider({ children }: { children: ReactNode }) {
 		setResult(null);
 	}, [locale]);
 
-	const answer = useCallback((optionClipId: string): boolean => {
+	const answer = useCallback((optionClipId: string): AnswerOutcome | null => {
 		const step = submitAnswer(sessionRef.current, optionClipId);
-		if (!step.accepted) return false;
+		if (!step.accepted || !step.session?.outcome) return null;
 		sessionRef.current = step.session;
 		setSession(step.session);
-		return true;
+		return step.session.outcome;
 	}, []);
 
-	const nextRound = useCallback((): boolean => {
+	const nextRound = useCallback((): GameResult | null => {
 		const step = advanceOrFinish(sessionRef.current);
-		if (!step.accepted) return false;
+		if (!step.accepted) return null;
 		// Kuras sesi lebih dulu agar panggilan ganda tidak mencatat Skor Terbaik dua kali.
 		sessionRef.current = step.session;
 		setSession(step.session);
-		if (!step.finished) return false;
+		if (!step.finished) return null;
 		const update = recordBestScore(step.finished.score);
+		const nextResult: GameResult = { ...step.finished, ...update };
 		setBestScore(update.bestScore);
-		setResult({ ...step.finished, ...update });
+		setResult(nextResult);
 		resultInMemory = true;
-		return true;
+		return nextResult;
 	}, []);
 
 	const value = useMemo<GameContextValue>(
