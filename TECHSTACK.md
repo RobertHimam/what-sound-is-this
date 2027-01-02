@@ -129,6 +129,14 @@ Pisahkan logika berikut sebagai fungsi murni agar mudah diuji dengan Bun Test:
 - Tombol putar ulang selalu tersedia dan tidak dibatasi.
 - Tidak perlu state hitungan pemutaran.
 
+### 7.1 Efek Suara (ADR-0017–0024)
+
+- Berkas audio pendek dibundel di repo (dibuat sendiri, bebas lisensi, masing-masing sekitar ≤ 15 KB); diputar lewat `HTMLAudioElement` seperti Klip Suara; tanpa sintesis Web Audio.
+- Pemicu: jawaban benar/salah di Tantangan, aksen bonus saat bonus Rentetan (3/6/9), bunyi penutup saat layar Hasil tampil, dan aksen perayaan saat Skor Terbaik baru. Beranda tanpa Efek Suara.
+- Volume tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara; durasi singkat; tanpa toggle bisu; tidak bergantung pada `prefers-reduced-motion`.
+- Pra-muat aset; panggil `play()` saat aksi pemain; kegagalan pemutaran diabaikan diam-diam dan tidak menunda umpan balik visual.
+- Verifikasi output build dan CI mencakup berkas Efek Suara (jumlah dan ukuran ≤ ~15 KB) setelah fitur diimplementasikan.
+
 ## 8. UI & Internasionalisasi
 
 - **Tailwind CSS** dengan token warna cerah, sudut membulat, tipografi rounded, dan kartu besar; ikon/emoji bertema suara.
@@ -235,7 +243,7 @@ what-sound-is-this/
 │  └─ adr/
 ├─ e2e/                      # smoke.spec.ts, features.spec.ts, fixtures, helpers
 ├─ public/
-│  ├─ audio/                 # 40 Klip Suara terkompresi (≤ 150 KB)
+│  ├─ audio/                 # 40 Klip Suara (≤ 150 KB) + Efek Suara pendek (≤ ~15 KB per bunyi)
 │  ├─ fonts/                 # font variable + lisensi OFL
 │  ├─ icon-192.png, icon-512.png
 │  ├─ manifest.webmanifest
@@ -261,6 +269,7 @@ Terverifikasi (M1–M6):
 - Kunci localStorage: `wsit.bestScore` dan `wsit.locale` (D5).
 
 Catatan minor yang tersisa:
+- Belum diimplementasikan: Efek Suara umpan balik (ADR-0017–0024, wawancara Q17–Q24); spesifikasi di bagian 7.1, PRD §7.3, dan PLAN bagian 10.
 - Belum diuji di perangkat fisik iOS Safari / Android Chrome; E2E memakai emulasi Playwright (Chromium, Firefox, WebKit).
 - Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
 - `auto_install: false` adalah setelan dashboard Cloudflare, tidak bisa diverifikasi dari repo.
@@ -276,3 +285,4 @@ Catatan minor yang tersisa:
 - Skor: [ADR-0006](./docs/adr/0006-tantangan-10-ronde-tanpa-timer.md), [ADR-0007](./docs/adr/0007-skor-dengan-bonus-rentetan.md)
 - Visual: [ADR-0014](./docs/adr/0014-visual-playful-colorful.md)
 - Analytics & non-fungsional: [ADR-0015](./docs/adr/0015-analytics-cloudflare-tanpa-cookie.md), [ADR-0016](./docs/adr/0016-constraint-nonfungsional-baseline.md)
+- Efek Suara: [ADR-0017](./docs/adr/0017-efek-suara-umpan-balik.md)–[ADR-0024](./docs/adr/0024-volume-dan-durasi-efek-suara.md)

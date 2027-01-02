@@ -18,5 +18,13 @@
 | Q14 | Arah visual & rasa permainan | Playful & colorful: warna cerah, kartu besar, ikon/emoji suara, font rounded, animasi ringan saat benar/salah | ADR-0014 | terkunci (A) |
 | Q15 | Analytics & pelacakan | Cloudflare Web Analytics: agregat, tanpa cookie, tanpa event per pemain | ADR-0015 | terkunci (B) |
 | Q16 | Constraint non-fungsional & tooling | Baseline sehat: browser modern, mobile-first, Lighthouse ≥ 90, aksesibilitas dasar, klip ≤ ~150 KB, Bun Test + 1 smoke test Playwright, CI GitHub Actions | ADR-0016 | terkunci (A) |
+| Q17 | Jenis suara umpan balik | Efek Suara non-verbal pendek: bunyi ceria untuk benar, bunyi lembut menurun untuk salah; tanpa suara ucapan | ADR-0017, GLOSSARY | terkunci (A) |
+| Q18 | Sumber & pemutaran Efek Suara | Berkas audio pendek dibundel di repo (dibuat sendiri, bebas lisensi, ≤ ~15 KB), diputar lewat elemen audio seperti Klip Suara; tanpa sintesis Web Audio | ADR-0018 | terkunci (A) |
+| Q19 | Suara bonus Rentetan | Bunyi benar biasa + aksen suara tambahan singkat khusus saat bonus Rentetan (Rentetan 3/6/9) | ADR-0019 | terkunci (A) |
+| Q20 | Kontrol bisu Efek Suara | Tanpa toggle bisu; Efek Suara selalu aktif dan ikut volume/senyap perangkat seperti Klip Suara | ADR-0020 | terkunci (A) |
+| Q21 | Cakupan pemicu Efek Suara | Selain saat menjawab di Tantangan, Efek Suara juga diputar di layar Hasil; Beranda tanpa Efek Suara tambahan | ADR-0021 | terkunci (B) |
+| Q22 | Pemicu Efek Suara di layar Hasil | Setiap kali layar Hasil tampil ada bunyi penutup singkat; bila Skor Terbaik baru, ditambah aksen perayaan khusus | ADR-0022 | terkunci (A) |
+| Q23 | Efek Suara saat reduced motion | Efek Suara tetap diputar saat `prefers-reduced-motion` aktif; hanya animasi yang dikurangi | ADR-0023 | terkunci (A) |
+| Q24 | Volume & durasi Efek Suara | Volume tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara, durasi singkat | ADR-0024 | terkunci (A) |
 
-**Status wawancara:** selesai — seluruh topik inti terkunci (Q1–Q16). Artefak final: `PRD.md`, `TECHSTACK.md`, `GLOSSARY.md`, dan `docs/adr/0001`–`0016`.
+**Status wawancara:** putaran awal selesai — seluruh topik inti terkunci (Q1–Q16); artefak: `PRD.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0001`–`0016`. Putaran lanjutan (Efek Suara umpan balik) selesai — Q17–Q24 terkunci; artefak diperbarui (`PRD.md`, `PLAN.md`, `TECHSTACK.md`, `GLOSSARY.md`, `docs/adr/0017`–`0024`).

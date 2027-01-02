@@ -198,7 +198,7 @@ Prinsip: animasi harus terasa **hidup, lucu, dan memantul** (spring/overshoot), 
 - Unggah Klip Suara pengguna dan impor katalog API.
 - Bahasa selain ID/EN.
 - Service worker/offline penuh, notifikasi push, analytics event per pemain.
-- Sound effect/haptic feedback, animasi 3D/WebGL, dan audit aksesibilitas otomatis dan target Lighthouse ≥ 95.
+- Haptic feedback, animasi 3D/WebGL, dan audit aksesibilitas otomatis dan target Lighthouse ≥ 95. (Efek Suara umpan balik sudah masuk lingkup lewat wawancara lanjutan Q17–Q24 — lihat bagian 10.)
 
 ## 8. Yang Saya Butuhkan dari Review Ini
 
@@ -230,3 +230,20 @@ Setelah PLAN disetujui, saya mulai M0 dan melaporkan hasil tiap milestone sebelu
 - Belum diuji di perangkat fisik iOS Safari / Android Chrome (hanya emulasi Playwright).
 - Kategori Lighthouse `agentic-browsing` tidak diminta dan tidak diukur.
 - `auto_install: false` adalah setelan dashboard Cloudflare, tidak dapat diverifikasi dari repo.
+
+## 10. Lanjutan Pasca-M6 — Efek Suara Umpan Balik (Q17–Q24)
+
+Hasil wawancara grill-with-docs lanjutan; belum diimplementasikan sampai pengguna menyetujui. Sumber keputusan: [GLOSSARY.md](./GLOSSARY.md), [docs/adr/0017](./docs/adr/0017-efek-suara-umpan-balik.md)–[0024](./docs/adr/0024-volume-dan-durasi-efek-suara.md), [PRD §7.3 & FR-12](./PRD.md).
+
+| Aspek | Keputusan |
+|-------|-----------|
+| Jenis | Efek Suara non-verbal pendek: bunyi ceria untuk benar, bunyi lembut menurun untuk salah; tanpa suara ucapan (ADR-0017) |
+| Aset & pemutaran | Berkas audio pendek dibundel di repo (dibuat sendiri, bebas lisensi, ≤ ~15 KB per bunyi), diputar lewat `HTMLAudioElement` seperti Klip Suara; tanpa sintesis Web Audio (ADR-0018) |
+| Pemicu di Tantangan | Benar → bunyi benar; bila bonus Rentetan (3/6/9) → ditambah aksen bonus singkat; salah → bunyi salah (ADR-0017, ADR-0019) |
+| Pemicu di Hasil | Setiap kali layar Hasil tampil → bunyi penutup; bila Skor Terbaik baru → aksen perayaan khusus; Beranda tanpa Efek Suara (ADR-0021, ADR-0022) |
+| Kontrol | Tanpa toggle bisu; ikut volume/senyap perangkat (ADR-0020) |
+| Reduced motion | Efek Suara tetap diputar; hanya animasi yang dikurangi (ADR-0023) |
+| Volume & durasi | Tetap sedang (sekitar 0,6–0,7), tidak lebih keras dari Klip Suara, singkat (ADR-0024) |
+| Ketahanan | Kegagalan pemutaran diabaikan diam-diam; umpan balik visual tetap dan tidak terhambat (ADR-0024) |
+
+**Kriteria selesai yang disarankan:** bunyi benar, salah, aksen bonus Rentetan, bunyi penutup Hasil, dan aksen perayaan Skor Terbaik baru (boleh memakai ulang aksen bonus); tiap aset ≤ ~15 KB; unit/E2E untuk pemicu benar/salah/bonus/Hasil; verifikasi ukuran aset di CI; Lighthouse tetap 100; production ter-deploy dan terverifikasi.

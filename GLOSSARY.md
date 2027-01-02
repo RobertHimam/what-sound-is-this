@@ -16,6 +16,10 @@ _Avoid_: Soal, pertanyaan, babak
 Rekaman suara pendek yang diputar sebagai bahan tebakan dalam satu Ronde.
 _Avoid_: Audio, file suara, lagu
 
+**Efek Suara**:
+Bunyi non-verbal pendek yang diputar saat pemain menjawab untuk menandai Tebakan benar atau salah.
+_Avoid_: SFX, sound effect, suara notifikasi
+
 **Tebakan**:
 Jawaban yang dipilih atau diketik pemain untuk satu Ronde.
 _Avoid_: Jawaban, input
